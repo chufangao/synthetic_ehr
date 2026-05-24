@@ -18,7 +18,7 @@ import pandas as pd
 import torch
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "src"))
 
 from eval import eval_ehr                      # noqa: E402
 from run_benchmark import load_dataset         # noqa: E402

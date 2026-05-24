@@ -11,11 +11,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-# Make the project root importable so tests can `from run_X import run`.
+# Make src/ importable so tests can `from run_X import run`.
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _PROJECT_ROOT = os.path.dirname(_THIS_DIR)
-if _PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, _PROJECT_ROOT)
+_SRC = os.path.join(_PROJECT_ROOT, "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 torch = pytest.importorskip("torch")
 

@@ -61,8 +61,8 @@ $SKIP_EXISTING && ARGS+=(--skip-existing) || ARGS+=(--no-skip-existing)
     echo "models:  ${MODELS[*]:-<default>}"
     echo "datasets:${DATASETS[*]:-<default>}"
     echo "device:  $DEVICE  seed: $SEED  skip_existing: $SKIP_EXISTING"
-    echo "command: python run_benchmark.py ${ARGS[*]} $*"
+    echo "command: python src/run_benchmark.py ${ARGS[*]} $*"
     echo "======================================="
 } | tee "$LOG_FILE"
 
-conda run -n seq --no-capture-output python -u run_benchmark.py "${ARGS[@]}" "$@" 2>&1 | tee -a "$LOG_FILE"
+conda run -n seq --no-capture-output python -u src/run_benchmark.py "${ARGS[@]}" "$@" 2>&1 | tee -a "$LOG_FILE"
