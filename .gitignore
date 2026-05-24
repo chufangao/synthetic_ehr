@@ -1,0 +1,30 @@
+# Data and experiment outputs (excluded per user request / size)
+data/
+results/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# LaTeX build artifacts (scoped to paper1/ so logs/ run logs are kept)
+paper1/*.aux
+paper1/*.bbl
+paper1/*.blg
+paper1/*.fdb_latexmk
+paper1/*.fls
+paper1/*.log
+paper1/*.out
+paper1/*.synctex.gz
+paper1/*.toc
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,682 @@
+===== run.sh @ 2026-05-04T14:01:30-05:00 =====
+host:    sunlab-serv-03.cs.illinois.edu
+pwd:     /home/chufan2/github/minimal_tabular_baseline
+log:     logs/run_20260504_140130.log
+models:  seqsyntab
+datasets:mimic synthea_covid_10k
+device:  cuda  seed: 0  skip_existing: true
+command: python run_benchmark.py --data-dir data --results-dir results --device cuda --seed 0 --skip-existing --models seqsyntab --datasets mimic synthea_covid_10k --variants ar_mh ar_mh_no_contrastive ar_mh_pooled_latent ar_mh_no_contrastive ar_mh_boost_contrastive ar_mh_fm --shard 5 --num-shards 6
+=======================================
+[shard 1/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+[shard 4/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+[shard 3/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+run  [1/2] seqsyntab/mimic/ar_mh_boost_contrastive  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'contrastive_weight': 5.0})
+run  [1/2] seqsyntab/mimic/ar_mh_no_contrastive  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'use_contrastive': False})
+run  [1/2] seqsyntab/mimic/ar_mh_no_contrastive  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'use_contrastive': False})
+[shard 2/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+[shard 0/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+skip [1/2] seqsyntab/mimic/ar_mh (already succeeded)
+run  [1/2] seqsyntab/mimic/ar_mh_pooled_latent  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'seq_latent': False})
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0})
+[shard 5/6] running 2 tuples
+[grid] 2 tuples to run (1 models x 2 datasets, after exclusions)
+run  [1/2] seqsyntab/mimic/ar_mh_fm  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'diff_method': 'fm'})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=4.9472  elapsed=33.1s
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 2/30  loss=3.0438  elapsed=65.4s
+  [vae] epoch 3/30  loss=2.2151  elapsed=97.5s
+  [vae] epoch 4/30  loss=1.7881  elapsed=129.5s
+  [vae] epoch 5/30  loss=1.5214  elapsed=161.7s
+  [vae] epoch 1/30  loss=7.8418  elapsed=110.4s
+  [vae] epoch 6/30  loss=1.3546  elapsed=193.9s
+  [vae] epoch 7/30  loss=1.2449  elapsed=226.4s
+  [vae] epoch 8/30  loss=1.1568  elapsed=259.0s
+  [vae] epoch 2/30  loss=6.8562  elapsed=220.4s
+  [vae] epoch 9/30  loss=1.1127  elapsed=291.2s
+  [vae] epoch 1/30  loss=7.8442  elapsed=241.0s
+  [vae] epoch 1/30  loss=8.9726  elapsed=256.5s
+  [vae] epoch 1/30  loss=8.1250  elapsed=256.1s
+  [vae] epoch 1/30  loss=8.1482  elapsed=258.0s
+  [vae] epoch 10/30  loss=1.0378  elapsed=323.4s
+  [vae] epoch 11/30  loss=0.9927  elapsed=355.5s
+  [vae] epoch 12/30  loss=0.9399  elapsed=387.7s
+  [vae] epoch 3/30  loss=6.1758  elapsed=330.6s
+  [vae] epoch 13/30  loss=0.8953  elapsed=419.9s
+  [vae] epoch 14/30  loss=0.8714  elapsed=452.2s
+  [vae] epoch 15/30  loss=0.8480  elapsed=484.4s
+  [vae] epoch 4/30  loss=5.7850  elapsed=440.6s
+  [vae] epoch 16/30  loss=0.8261  elapsed=516.5s
+  [vae] epoch 2/30  loss=6.8552  elapsed=476.5s
+  [vae] epoch 17/30  loss=0.8134  elapsed=548.7s
+  [vae] epoch 2/30  loss=7.4385  elapsed=512.0s
+  [vae] epoch 2/30  loss=7.0370  elapsed=511.5s
+  [vae] epoch 2/30  loss=7.0103  elapsed=515.6s
+  [vae] epoch 18/30  loss=0.7786  elapsed=580.9s
+  [vae] epoch 5/30  loss=5.5519  elapsed=550.7s
+  [vae] epoch 19/30  loss=0.7864  elapsed=613.1s
+  [vae] epoch 20/30  loss=0.7413  elapsed=645.4s
+  [vae] epoch 21/30  loss=0.7399  elapsed=677.7s
+  [vae] epoch 22/30  loss=0.7121  elapsed=709.9s
+  [vae] epoch 6/30  loss=5.3443  elapsed=660.8s
+  [vae] epoch 23/30  loss=0.7083  elapsed=742.2s
+  [vae] epoch 3/30  loss=6.1564  elapsed=697.5s
+  [vae] epoch 24/30  loss=0.6970  elapsed=775.0s
+  [vae] epoch 25/30  loss=0.7027  elapsed=822.7s
+  [vae] epoch 3/30  loss=6.7478  elapsed=767.6s
+  [vae] epoch 7/30  loss=5.1676  elapsed=771.1s
+  [vae] epoch 3/30  loss=6.3083  elapsed=773.8s
+  [vae] epoch 26/30  loss=0.6834  elapsed=855.0s
+  [vae] epoch 3/30  loss=6.4061  elapsed=823.9s
+  [vae] epoch 27/30  loss=0.6846  elapsed=887.2s
+  [vae] epoch 28/30  loss=0.6876  elapsed=919.4s
+  [vae] epoch 8/30  loss=5.0151  elapsed=881.1s
+  [vae] epoch 29/30  loss=0.6626  elapsed=951.8s
+  [vae] epoch 4/30  loss=5.7689  elapsed=920.5s
+  [vae] epoch 30/30  loss=0.6539  elapsed=984.2s
+  [diff] epoch 1/5000  loss=0.8701  best=0.8701  bad=0/500  elapsed=4.6s
+  [vae] epoch 9/30  loss=4.8983  elapsed=991.2s
+  [vae] epoch 4/30  loss=6.3077  elapsed=1023.2s
+  [vae] epoch 4/30  loss=5.8917  elapsed=1032.1s
+  [vae] epoch 4/30  loss=6.0136  elapsed=1087.6s
+  [vae] epoch 10/30  loss=4.7912  elapsed=1101.2s
+  [vae] epoch 5/30  loss=5.5214  elapsed=1143.7s
+  [vae] epoch 11/30  loss=4.7026  elapsed=1211.3s
+  [vae] epoch 5/30  loss=6.0137  elapsed=1278.5s
+  [vae] epoch 5/30  loss=5.5970  elapsed=1290.4s
+  [vae] epoch 12/30  loss=4.6138  elapsed=1321.3s
+  [vae] epoch 5/30  loss=5.7519  elapsed=1343.4s
+  [diff] epoch 100/5000  loss=0.1680  best=0.1664  bad=1/500  elapsed=436.0s
+  [vae] epoch 6/30  loss=5.2994  elapsed=1367.3s
+  [vae] epoch 13/30  loss=4.5367  elapsed=1431.3s
+  [vae] epoch 6/30  loss=5.8032  elapsed=1533.7s
+  [vae] epoch 14/30  loss=4.4671  elapsed=1541.2s
+  [vae] epoch 6/30  loss=5.3599  elapsed=1548.3s
+  [vae] epoch 7/30  loss=5.1212  elapsed=1591.1s
+  [vae] epoch 6/30  loss=5.5467  elapsed=1599.0s
+  [vae] epoch 15/30  loss=4.4062  elapsed=1651.4s
+  [vae] epoch 16/30  loss=4.3450  elapsed=1761.4s
+  [diff] epoch 200/5000  loss=0.1445  best=0.1418  bad=22/500  elapsed=861.2s
+  [vae] epoch 7/30  loss=5.6313  elapsed=1789.1s
+  [vae] epoch 7/30  loss=5.1757  elapsed=1806.8s
+  [vae] epoch 8/30  loss=4.9797  elapsed=1814.6s
+  [vae] epoch 7/30  loss=5.3741  elapsed=1854.8s
+  [vae] epoch 17/30  loss=4.2903  elapsed=1871.5s
+  [vae] epoch 18/30  loss=4.2431  elapsed=1981.7s
+  [vae] epoch 9/30  loss=4.8651  elapsed=2038.0s
+  [vae] epoch 8/30  loss=5.4949  elapsed=2044.7s
+  [vae] epoch 8/30  loss=5.0279  elapsed=2064.9s
+  [vae] epoch 19/30  loss=4.1978  elapsed=2091.8s
+  [vae] epoch 8/30  loss=5.2387  elapsed=2110.7s
+  [vae] epoch 20/30  loss=4.1552  elapsed=2201.8s
+  [diff] epoch 300/5000  loss=0.1263  best=0.1215  bad=4/500  elapsed=1290.7s
+  [vae] epoch 10/30  loss=4.7614  elapsed=2261.6s
+  [vae] epoch 9/30  loss=5.3714  elapsed=2300.3s
+  [vae] epoch 21/30  loss=4.1150  elapsed=2311.9s
+  [vae] epoch 9/30  loss=4.9080  elapsed=2323.3s
+  [vae] epoch 9/30  loss=5.1238  elapsed=2366.3s
+  [vae] epoch 22/30  loss=4.0860  elapsed=2422.1s
+  [vae] epoch 11/30  loss=4.6708  elapsed=2485.6s
+  [vae] epoch 23/30  loss=4.0477  elapsed=2532.2s
+  [vae] epoch 10/30  loss=5.2680  elapsed=2555.9s
+  [vae] epoch 10/30  loss=4.8075  elapsed=2581.6s
+  [vae] epoch 10/30  loss=5.0283  elapsed=2621.7s
+  [vae] epoch 24/30  loss=4.0261  elapsed=2642.2s
+  [diff] epoch 400/5000  loss=0.1162  best=0.1162  bad=0/500  elapsed=1718.6s
+  [vae] epoch 12/30  loss=4.5875  elapsed=2709.5s
+  [vae] epoch 25/30  loss=3.9922  elapsed=2752.3s
+  [vae] epoch 11/30  loss=5.1818  elapsed=2811.0s
+  [vae] epoch 11/30  loss=4.7208  elapsed=2839.3s
+  [vae] epoch 26/30  loss=3.9659  elapsed=2862.4s
+  [vae] epoch 11/30  loss=4.9519  elapsed=2877.0s
+  [vae] epoch 13/30  loss=4.5132  elapsed=2933.5s
+  [vae] epoch 27/30  loss=3.9376  elapsed=2972.4s
+  [diff] epoch 500/5000  loss=0.1184  best=0.1113  bad=2/500  elapsed=2135.6s
+  [vae] epoch 12/30  loss=5.1016  elapsed=3066.1s
+  [vae] epoch 28/30  loss=3.9134  elapsed=3082.5s
+  [vae] epoch 12/30  loss=4.6335  elapsed=3097.3s
+  [vae] epoch 12/30  loss=4.8836  elapsed=3132.3s
+  [vae] epoch 14/30  loss=4.4422  elapsed=3157.5s
+  [vae] epoch 29/30  loss=3.8907  elapsed=3192.5s
+  [vae] epoch 30/30  loss=3.8667  elapsed=3302.4s
+  [vae] epoch 13/30  loss=5.0267  elapsed=3321.2s
+  [diff] epoch 1/5000  loss=1.1257  best=1.1257  bad=0/500  elapsed=13.1s
+  [vae] epoch 13/30  loss=4.5555  elapsed=3355.5s
+  [vae] epoch 15/30  loss=4.3826  elapsed=3381.4s
+  [vae] epoch 13/30  loss=4.8267  elapsed=3387.7s
+  [diff] epoch 600/5000  loss=0.1118  best=0.1080  bad=20/500  elapsed=2550.9s
+  [vae] epoch 14/30  loss=4.9579  elapsed=3576.5s
+  [vae] epoch 16/30  loss=4.3242  elapsed=3604.6s
+  [vae] epoch 14/30  loss=4.4873  elapsed=3613.8s
+  [vae] epoch 14/30  loss=4.7744  elapsed=3643.1s
+  [vae] epoch 17/30  loss=4.2705  elapsed=3827.4s
+  [vae] epoch 15/30  loss=4.9006  elapsed=3831.9s
+  [vae] epoch 15/30  loss=4.4258  elapsed=3871.8s
+  [diff] epoch 700/5000  loss=0.1110  best=0.1035  bad=87/500  elapsed=2965.6s
+  [vae] epoch 15/30  loss=4.7266  elapsed=3898.9s
+  [vae] epoch 18/30  loss=4.2270  elapsed=4050.2s
+  [vae] epoch 16/30  loss=4.8432  elapsed=4087.3s
+  [vae] epoch 16/30  loss=4.3680  elapsed=4130.2s
+  [vae] epoch 16/30  loss=4.6794  elapsed=4154.2s
+  [vae] epoch 19/30  loss=4.1806  elapsed=4273.3s
+  [diff] epoch 800/5000  loss=0.1070  best=0.1027  bad=58/500  elapsed=3382.4s
+  [vae] epoch 17/30  loss=4.8012  elapsed=4342.6s
+  [vae] epoch 17/30  loss=4.3185  elapsed=4388.2s
+  [vae] epoch 17/30  loss=4.6360  elapsed=4409.6s
+  [vae] epoch 20/30  loss=4.1411  elapsed=4496.8s
+  [vae] epoch 18/30  loss=4.7496  elapsed=4598.2s
+  [vae] epoch 18/30  loss=4.2718  elapsed=4646.2s
+  [vae] epoch 18/30  loss=4.5930  elapsed=4665.1s
+  [diff] epoch 900/5000  loss=0.1031  best=0.1014  bad=15/500  elapsed=3789.7s
+  [vae] epoch 21/30  loss=4.1010  elapsed=4720.1s
+  [diff] epoch 100/5000  loss=0.2552  best=0.2540  bad=3/500  elapsed=1416.8s
+  [vae] epoch 19/30  loss=4.7059  elapsed=4853.6s
+  [vae] epoch 19/30  loss=4.2319  elapsed=4904.2s
+  [vae] epoch 19/30  loss=4.5551  elapsed=4920.6s
+  [vae] epoch 22/30  loss=4.0678  elapsed=4943.6s
+  [vae] epoch 20/30  loss=4.6625  elapsed=5108.8s
+  [diff] epoch 1000/5000  loss=0.1037  best=0.1014  bad=115/500  elapsed=4199.7s
+  [vae] epoch 20/30  loss=4.1910  elapsed=5162.3s
+  [vae] epoch 23/30  loss=4.0341  elapsed=5167.4s
+  [vae] epoch 20/30  loss=4.5186  elapsed=5176.3s
+  [vae] epoch 21/30  loss=4.6283  elapsed=5364.3s
+  [vae] epoch 24/30  loss=4.0087  elapsed=5391.4s
+  [vae] epoch 21/30  loss=4.1531  elapsed=5420.1s
+  [vae] epoch 21/30  loss=4.4851  elapsed=5431.9s
+  [diff] epoch 1100/5000  loss=0.1102  best=0.1004  bad=34/500  elapsed=4604.0s
+  [vae] epoch 25/30  loss=3.9726  elapsed=5615.2s
+  [vae] epoch 22/30  loss=4.5956  elapsed=5619.9s
+  [vae] epoch 22/30  loss=4.1199  elapsed=5677.8s
+  [vae] epoch 22/30  loss=4.4524  elapsed=5687.3s
+  [vae] epoch 26/30  loss=3.9425  elapsed=5839.1s
+  [vae] epoch 23/30  loss=4.5646  elapsed=5875.3s
+  [diff] epoch 1200/5000  loss=0.1082  best=0.1004  bad=1/500  elapsed=5008.4s
+  [vae] epoch 23/30  loss=4.0893  elapsed=5935.6s
+  [vae] epoch 23/30  loss=4.4250  elapsed=5942.7s
+  [vae] epoch 27/30  loss=3.9148  elapsed=6062.5s
+  [diff] epoch 200/5000  loss=0.2335  best=0.2287  bad=3/500  elapsed=2761.7s
+  [vae] epoch 24/30  loss=4.5340  elapsed=6130.5s
+  [vae] epoch 24/30  loss=4.0576  elapsed=6193.4s
+  [vae] epoch 24/30  loss=4.3978  elapsed=6198.0s
+  [vae] epoch 28/30  loss=3.8896  elapsed=6285.9s
+  [diff] epoch 1300/5000  loss=0.1054  best=0.0991  bad=53/500  elapsed=5424.7s
+  [vae] epoch 25/30  loss=4.5082  elapsed=6385.9s
+  [vae] epoch 25/30  loss=4.0285  elapsed=6451.1s
+  [vae] epoch 25/30  loss=4.3749  elapsed=6453.7s
+  [vae] epoch 29/30  loss=3.8589  elapsed=6509.6s
+  [vae] epoch 26/30  loss=4.4848  elapsed=6641.0s
+  [vae] epoch 26/30  loss=3.9998  elapsed=6708.9s
+  [vae] epoch 26/30  loss=4.3546  elapsed=6709.3s
+  [vae] epoch 30/30  loss=3.8348  elapsed=6733.7s
+  [diff] epoch 1400/5000  loss=0.1080  best=0.0991  bad=153/500  elapsed=5828.6s
+  [diff] epoch 1/5000  loss=1.2657  best=1.2657  bad=0/500  elapsed=26.6s
+  [vae] epoch 27/30  loss=4.4543  elapsed=6896.2s
+  [vae] epoch 27/30  loss=4.3347  elapsed=6964.7s
+  [vae] epoch 27/30  loss=3.9744  elapsed=6966.7s
+  [vae] epoch 28/30  loss=4.4275  elapsed=7151.4s
+  [diff] epoch 1500/5000  loss=0.1054  best=0.0991  bad=253/500  elapsed=6234.4s
+  [vae] epoch 28/30  loss=4.3134  elapsed=7220.5s
+  [vae] epoch 28/30  loss=3.9483  elapsed=7224.5s
+  [vae] epoch 29/30  loss=4.4038  elapsed=7406.5s
+  [diff] epoch 300/5000  loss=0.2162  best=0.2157  bad=4/500  elapsed=4110.2s
+  [vae] epoch 29/30  loss=4.2916  elapsed=7476.3s
+  [vae] epoch 29/30  loss=3.9219  elapsed=7482.6s
+  [diff] epoch 1600/5000  loss=0.1047  best=0.0991  bad=353/500  elapsed=6643.7s
+  [vae] epoch 30/30  loss=4.3803  elapsed=7661.5s
+  [diff] epoch 1/5000  loss=0.5092  best=0.5092  bad=0/500  elapsed=13.0s
+  [vae] epoch 30/30  loss=4.2751  elapsed=7731.6s
+  [vae] epoch 30/30  loss=3.8975  elapsed=7740.3s
+  [diff] epoch 1/5000  loss=1.9791  best=1.9791  bad=0/500  elapsed=3.4s
+  [diff] epoch 1/5000  loss=0.9313  best=0.9313  bad=0/500  elapsed=13.4s
+  [diff] epoch 1700/5000  loss=0.1040  best=0.0989  bad=39/500  elapsed=7055.2s
+  [diff] epoch 100/5000  loss=1.2457  best=1.2372  bad=3/500  elapsed=319.7s
+  [diff] epoch 200/5000  loss=1.2076  best=1.2076  bad=0/500  elapsed=630.1s
+  [diff] epoch 1800/5000  loss=0.1023  best=0.0989  bad=139/500  elapsed=7470.7s
+  [diff] epoch 300/5000  loss=1.1867  best=1.1797  bad=5/500  elapsed=943.9s
+  [diff] epoch 400/5000  loss=0.2137  best=0.2101  bad=20/500  elapsed=5414.8s
+  [diff] epoch 1900/5000  loss=0.1074  best=0.0989  bad=239/500  elapsed=7884.3s
+  [diff] epoch 100/5000  loss=0.1207  best=0.1192  bad=1/500  elapsed=1284.1s
+  [diff] epoch 400/5000  loss=1.1627  best=1.1539  bad=4/500  elapsed=1257.4s
+  [diff] epoch 100/5000  loss=0.3648  best=0.3629  bad=4/500  elapsed=1308.7s
+  [diff] epoch 2000/5000  loss=0.1067  best=0.0989  bad=339/500  elapsed=8301.3s
+  [diff] epoch 500/5000  loss=1.1278  best=1.1278  bad=0/500  elapsed=1570.0s
+  [diff] epoch 100/5000  loss=0.2734  best=0.2734  bad=0/500  elapsed=2618.9s
+  [diff] epoch 600/5000  loss=1.1059  best=1.1059  bad=0/500  elapsed=1882.6s
+  [diff] epoch 2100/5000  loss=0.1101  best=0.0970  bad=83/500  elapsed=8709.5s
+  [diff] epoch 700/5000  loss=1.0955  best=1.0924  bad=27/500  elapsed=2196.4s
+  [diff] epoch 500/5000  loss=0.2114  best=0.2051  bad=4/500  elapsed=6694.7s
+  [diff] epoch 2200/5000  loss=0.1047  best=0.0970  bad=183/500  elapsed=9125.5s
+  [diff] epoch 200/5000  loss=0.1124  best=0.1096  bad=2/500  elapsed=2560.6s
+  [diff] epoch 800/5000  loss=1.0819  best=1.0777  bad=2/500  elapsed=2520.3s
+  [diff] epoch 200/5000  loss=0.3459  best=0.3453  bad=14/500  elapsed=2597.9s
+  [diff] epoch 2300/5000  loss=0.1023  best=0.0970  bad=283/500  elapsed=9539.5s
+  [diff] epoch 900/5000  loss=1.0681  best=1.0620  bad=4/500  elapsed=2861.2s
+  [diff] epoch 2400/5000  loss=0.1032  best=0.0970  bad=383/500  elapsed=9950.6s
+  [diff] epoch 1000/5000  loss=1.0588  best=1.0567  bad=8/500  elapsed=3192.6s
+  [diff] epoch 1100/5000  loss=1.0502  best=1.0476  bad=15/500  elapsed=3503.1s
+  [diff] epoch 2500/5000  loss=0.1050  best=0.0970  bad=483/500  elapsed=10353.8s
+  [diff] epoch 600/5000  loss=0.2083  best=0.1981  bad=22/500  elapsed=7970.2s
+  [diff] early stop at epoch 2517/5000  best=0.0970  elapsed=10424.8s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh  status=success  elapsed=11530.9s  grid=192.2min  (1 ok, 0 fail, 1 skip)
+[grid] done in 192.2 min  (1 ok, 0 fail, 1 skip, 0 not run)
+  [diff] epoch 300/5000  loss=0.1065  best=0.1035  bad=7/500  elapsed=3835.3s
+  [diff] epoch 1200/5000  loss=1.0507  best=1.0415  bad=13/500  elapsed=3820.7s
+  [diff] epoch 300/5000  loss=0.3433  best=0.3366  bad=6/500  elapsed=3893.2s
+  [diff] epoch 1300/5000  loss=1.0479  best=1.0401  bad=8/500  elapsed=4146.2s
+  [diff] epoch 200/5000  loss=0.2510  best=0.2465  bad=5/500  elapsed=5227.5s
+  [diff] epoch 1400/5000  loss=1.0457  best=1.0368  bad=77/500  elapsed=4468.4s
+  [diff] epoch 1500/5000  loss=1.0439  best=1.0357  bad=53/500  elapsed=4797.3s
+  [diff] epoch 700/5000  loss=0.2015  best=0.1976  bad=62/500  elapsed=9247.0s
+  [diff] epoch 400/5000  loss=0.1032  best=0.1013  bad=3/500  elapsed=5104.0s
+  [diff] epoch 1600/5000  loss=1.0388  best=1.0331  bad=1/500  elapsed=5121.0s
+  [diff] epoch 400/5000  loss=0.3386  best=0.3302  bad=11/500  elapsed=5193.9s
+  [diff] epoch 1700/5000  loss=1.0446  best=1.0331  bad=101/500  elapsed=5448.3s
+  [diff] epoch 1800/5000  loss=1.0375  best=1.0331  bad=201/500  elapsed=5761.8s
+  [diff] epoch 1900/5000  loss=1.0410  best=1.0325  bad=8/500  elapsed=6076.4s
+  [diff] epoch 800/5000  loss=0.2024  best=0.1939  bad=56/500  elapsed=10519.0s
+  [diff] epoch 500/5000  loss=0.1005  best=0.0982  bad=26/500  elapsed=6372.5s
+  [diff] epoch 2000/5000  loss=1.0398  best=1.0323  bad=51/500  elapsed=6400.1s
+  [diff] epoch 500/5000  loss=0.3320  best=0.3256  bad=7/500  elapsed=6478.6s
+  [diff] epoch 2100/5000  loss=1.0396  best=1.0323  bad=151/500  elapsed=6723.4s
+  [diff] epoch 300/5000  loss=0.2336  best=0.2333  bad=4/500  elapsed=7835.6s
+  [diff] epoch 2200/5000  loss=1.0368  best=1.0323  bad=251/500  elapsed=7036.9s
+  [diff] epoch 900/5000  loss=0.1940  best=0.1918  bad=58/500  elapsed=11791.7s
+  [diff] epoch 2300/5000  loss=1.0403  best=1.0310  bad=68/500  elapsed=7369.9s
+  [diff] epoch 600/5000  loss=0.1003  best=0.0964  bad=17/500  elapsed=7640.1s
+  [diff] epoch 2400/5000  loss=1.0446  best=1.0310  bad=168/500  elapsed=7696.5s
+  [diff] epoch 600/5000  loss=0.3313  best=0.3248  bad=19/500  elapsed=7770.4s
+  [diff] epoch 2500/5000  loss=1.0448  best=1.0302  bad=96/500  elapsed=8009.2s
+  [diff] epoch 2600/5000  loss=1.0398  best=1.0302  bad=196/500  elapsed=8340.4s
+  [diff] epoch 1000/5000  loss=0.1958  best=0.1911  bad=8/500  elapsed=13066.2s
+  [diff] epoch 2700/5000  loss=1.0394  best=1.0302  bad=296/500  elapsed=8655.5s
+  [diff] epoch 700/5000  loss=0.0970  best=0.0959  bad=25/500  elapsed=8906.4s
+  [diff] epoch 2800/5000  loss=1.0380  best=1.0296  bad=68/500  elapsed=8968.0s
+  [diff] epoch 700/5000  loss=0.3287  best=0.3218  bad=63/500  elapsed=9060.0s
+  [diff] epoch 2900/5000  loss=1.0435  best=1.0296  bad=168/500  elapsed=9314.0s
+  [diff] epoch 400/5000  loss=0.2290  best=0.2259  bad=6/500  elapsed=10443.6s
+  [diff] epoch 3000/5000  loss=1.0417  best=1.0296  bad=268/500  elapsed=9634.2s
+  [diff] epoch 1100/5000  loss=0.1961  best=0.1911  bad=108/500  elapsed=14339.3s
+  [diff] epoch 3100/5000  loss=1.0391  best=1.0296  bad=368/500  elapsed=9958.5s
+  [diff] epoch 800/5000  loss=0.0971  best=0.0942  bad=91/500  elapsed=10175.3s
+  [diff] epoch 3200/5000  loss=1.0372  best=1.0296  bad=468/500  elapsed=10291.9s
+  [diff] epoch 800/5000  loss=0.3260  best=0.3208  bad=45/500  elapsed=10351.8s
+  [diff] early stop at epoch 3232/5000  best=1.0296  elapsed=10400.3s
+done [1/2] seqsyntab/mimic/ar_mh_pooled_latent  status=success  elapsed=18600.6s  grid=310.0min  (1 ok, 0 fail, 0 skip)
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh_pooled_latent  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'seq_latent': False})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=5.6218  elapsed=33.4s
+  [vae] epoch 2/30  loss=4.1984  elapsed=65.5s
+  [vae] epoch 3/30  loss=3.4043  elapsed=97.7s
+  [vae] epoch 4/30  loss=2.8890  elapsed=129.9s
+  [vae] epoch 5/30  loss=2.5815  elapsed=162.3s
+  [vae] epoch 6/30  loss=2.4021  elapsed=194.8s
+  [vae] epoch 7/30  loss=2.2586  elapsed=227.2s
+  [vae] epoch 8/30  loss=2.1530  elapsed=259.9s
+  [vae] epoch 9/30  loss=2.0512  elapsed=292.5s
+  [vae] epoch 10/30  loss=1.9476  elapsed=324.8s
+  [vae] epoch 11/30  loss=1.8722  elapsed=357.0s
+  [vae] epoch 12/30  loss=1.8320  elapsed=389.3s
+  [diff] epoch 1200/5000  loss=0.1986  best=0.1911  bad=208/500  elapsed=15611.6s
+  [vae] epoch 13/30  loss=1.7859  elapsed=421.7s
+  [vae] epoch 14/30  loss=1.7363  elapsed=454.2s
+  [vae] epoch 15/30  loss=1.7010  elapsed=486.4s
+  [vae] epoch 16/30  loss=1.6531  elapsed=518.8s
+  [vae] epoch 17/30  loss=1.6125  elapsed=551.0s
+  [vae] epoch 18/30  loss=1.6155  elapsed=583.3s
+  [diff] epoch 900/5000  loss=0.0957  best=0.0936  bad=72/500  elapsed=11440.1s
+  [vae] epoch 19/30  loss=1.5529  elapsed=615.5s
+  [vae] epoch 20/30  loss=1.5365  elapsed=647.7s
+  [vae] epoch 21/30  loss=1.5062  elapsed=679.9s
+  [vae] epoch 22/30  loss=1.5046  elapsed=712.5s
+  [vae] epoch 23/30  loss=1.4834  elapsed=745.2s
+  [vae] epoch 24/30  loss=1.4472  elapsed=777.7s
+  [vae] epoch 25/30  loss=1.4271  elapsed=810.2s
+  [vae] epoch 26/30  loss=1.4050  elapsed=843.4s
+  [diff] epoch 900/5000  loss=0.3266  best=0.3203  bad=65/500  elapsed=11630.6s
+  [vae] epoch 27/30  loss=1.3898  elapsed=875.9s
+  [vae] epoch 28/30  loss=1.3754  elapsed=908.2s
+  [vae] epoch 29/30  loss=1.3605  elapsed=940.4s
+  [vae] epoch 30/30  loss=1.3577  elapsed=972.7s
+  [diff] epoch 1/5000  loss=5.5043  best=5.5043  bad=0/500  elapsed=2.3s
+  [diff] epoch 100/5000  loss=1.4560  best=1.4533  bad=3/500  elapsed=110.4s
+  [diff] epoch 500/5000  loss=0.2262  best=0.2203  bad=4/500  elapsed=12876.2s
+  [diff] epoch 200/5000  loss=1.3386  best=1.3200  bad=14/500  elapsed=219.1s
+  [diff] epoch 300/5000  loss=1.2591  best=1.2431  bad=4/500  elapsed=323.3s
+  [diff] epoch 400/5000  loss=1.2047  best=1.1823  bad=4/500  elapsed=427.8s
+  [diff] epoch 500/5000  loss=1.1591  best=1.1321  bad=20/500  elapsed=531.0s
+  [diff] epoch 600/5000  loss=1.1198  best=1.0960  bad=55/500  elapsed=633.8s
+  [diff] epoch 1300/5000  loss=0.1982  best=0.1910  bad=74/500  elapsed=16880.0s
+  [diff] epoch 700/5000  loss=1.1091  best=1.0797  bad=20/500  elapsed=736.8s
+  [diff] epoch 800/5000  loss=1.1036  best=1.0690  bad=17/500  elapsed=841.3s
+  [diff] epoch 1000/5000  loss=0.0969  best=0.0936  bad=172/500  elapsed=12705.2s
+  [diff] epoch 900/5000  loss=1.0895  best=1.0600  bad=9/500  elapsed=944.0s
+  [diff] epoch 1000/5000  loss=1.0682  best=1.0428  bad=94/500  elapsed=1050.5s
+  [diff] epoch 1100/5000  loss=1.0902  best=1.0428  bad=194/500  elapsed=1153.5s
+  [diff] epoch 1000/5000  loss=0.3221  best=0.3181  bad=99/500  elapsed=12913.2s
+  [diff] epoch 1200/5000  loss=1.0285  best=1.0285  bad=0/500  elapsed=1255.6s
+  [diff] epoch 1300/5000  loss=1.0522  best=1.0234  bad=22/500  elapsed=1358.8s
+  [diff] epoch 600/5000  loss=0.2226  best=0.2132  bad=22/500  elapsed=14154.3s
+  [diff] epoch 1400/5000  loss=1.0806  best=1.0234  bad=122/500  elapsed=1461.3s
+  [diff] epoch 1500/5000  loss=1.0698  best=1.0234  bad=222/500  elapsed=1563.5s
+  [diff] epoch 1600/5000  loss=1.0532  best=1.0234  bad=322/500  elapsed=1667.8s
+  [diff] epoch 1700/5000  loss=1.0603  best=1.0234  bad=422/500  elapsed=1770.4s
+  [diff] early stop at epoch 1778/5000  best=1.0234  elapsed=1850.4s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh_pooled_latent  status=success  elapsed=2872.3s  grid=357.9min  (2 ok, 0 fail, 0 skip)
+[grid] done in 357.9 min  (2 ok, 0 fail, 0 skip, 0 not run)
+  [diff] epoch 1400/5000  loss=0.1968  best=0.1890  bad=97/500  elapsed=18151.5s
+  [diff] epoch 1100/5000  loss=0.0950  best=0.0936  bad=272/500  elapsed=13980.0s
+  [diff] epoch 1100/5000  loss=0.3255  best=0.3181  bad=199/500  elapsed=14187.4s
+  [diff] epoch 700/5000  loss=0.2171  best=0.2125  bad=41/500  elapsed=15428.4s
+  [diff] epoch 1500/5000  loss=0.2017  best=0.1890  bad=197/500  elapsed=19419.3s
+  [diff] epoch 1200/5000  loss=0.0960  best=0.0936  bad=372/500  elapsed=15422.3s
+  [diff] epoch 1200/5000  loss=0.3249  best=0.3181  bad=299/500  elapsed=15462.4s
+  [diff] epoch 800/5000  loss=0.2171  best=0.2087  bad=32/500  elapsed=16703.4s
+  [diff] epoch 1600/5000  loss=0.1967  best=0.1882  bad=71/500  elapsed=20689.1s
+  [diff] epoch 1300/5000  loss=0.0985  best=0.0932  bad=4/500  elapsed=16799.0s
+  [diff] epoch 1300/5000  loss=0.3241  best=0.3158  bad=42/500  elapsed=16736.8s
+  [diff] epoch 900/5000  loss=0.2074  best=0.2059  bad=58/500  elapsed=17982.0s
+  [diff] epoch 1700/5000  loss=0.1910  best=0.1882  bad=171/500  elapsed=21965.3s
+  [diff] epoch 1400/5000  loss=0.3226  best=0.3158  bad=142/500  elapsed=18019.9s
+  [diff] epoch 1400/5000  loss=0.0955  best=0.0930  bad=48/500  elapsed=18103.0s
+  [diff] epoch 1000/5000  loss=0.2102  best=0.2055  bad=8/500  elapsed=19267.2s
+  [diff] epoch 1800/5000  loss=0.1964  best=0.1882  bad=271/500  elapsed=23242.4s
+  [diff] epoch 1500/5000  loss=0.3241  best=0.3158  bad=242/500  elapsed=19298.8s
+  [diff] epoch 1500/5000  loss=0.0976  best=0.0930  bad=148/500  elapsed=19403.2s
+  [diff] epoch 1100/5000  loss=0.2099  best=0.2055  bad=108/500  elapsed=20547.8s
+  [diff] epoch 1900/5000  loss=0.1957  best=0.1882  bad=371/500  elapsed=24520.4s
+  [diff] epoch 1600/5000  loss=0.3241  best=0.3158  bad=342/500  elapsed=20587.1s
+  [diff] epoch 1600/5000  loss=0.0986  best=0.0929  bad=64/500  elapsed=20707.9s
+  [diff] epoch 1200/5000  loss=0.2128  best=0.2055  bad=208/500  elapsed=21837.4s
+  [diff] epoch 2000/5000  loss=0.1956  best=0.1879  bad=86/500  elapsed=25805.1s
+  [diff] epoch 1700/5000  loss=0.3229  best=0.3158  bad=442/500  elapsed=21872.8s
+  [diff] epoch 1700/5000  loss=0.0969  best=0.0929  bad=2/500  elapsed=22022.9s
+  [diff] epoch 1300/5000  loss=0.2131  best=0.2049  bad=74/500  elapsed=23126.8s
+  [diff] early stop at epoch 1758/5000  best=0.3158  elapsed=22616.7s
+  [diff] epoch 2100/5000  loss=0.1909  best=0.1879  bad=186/500  elapsed=27091.0s
+done [1/2] seqsyntab/mimic/ar_mh_fm  status=success  elapsed=30890.1s  grid=514.8min  (1 ok, 0 fail, 0 skip)
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh_fm  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'diff_method': 'fm'})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=4.9471  elapsed=33.5s
+  [vae] epoch 2/30  loss=3.0438  elapsed=66.2s
+  [vae] epoch 3/30  loss=2.2151  elapsed=99.2s
+  [vae] epoch 4/30  loss=1.7881  elapsed=132.3s
+  [vae] epoch 5/30  loss=1.5213  elapsed=165.5s
+  [diff] epoch 1800/5000  loss=0.0962  best=0.0929  bad=102/500  elapsed=23329.9s
+  [vae] epoch 6/30  loss=1.3545  elapsed=198.3s
+  [vae] epoch 7/30  loss=1.2449  elapsed=231.0s
+  [vae] epoch 8/30  loss=1.1568  elapsed=263.9s
+  [vae] epoch 9/30  loss=1.1126  elapsed=297.0s
+  [vae] epoch 10/30  loss=1.0378  elapsed=329.6s
+  [vae] epoch 11/30  loss=0.9927  elapsed=362.3s
+  [diff] epoch 1400/5000  loss=0.2111  best=0.2026  bad=97/500  elapsed=24416.5s
+  [vae] epoch 12/30  loss=0.9399  elapsed=394.9s
+  [vae] epoch 13/30  loss=0.8952  elapsed=427.6s
+  [vae] epoch 14/30  loss=0.8714  elapsed=460.6s
+  [vae] epoch 15/30  loss=0.8481  elapsed=493.1s
+  [vae] epoch 16/30  loss=0.8261  elapsed=525.6s
+  [vae] epoch 17/30  loss=0.8134  elapsed=557.9s
+  [vae] epoch 18/30  loss=0.7786  elapsed=590.2s
+  [vae] epoch 19/30  loss=0.7864  elapsed=622.4s
+  [vae] epoch 20/30  loss=0.7413  elapsed=654.7s
+  [vae] epoch 21/30  loss=0.7400  elapsed=687.0s
+  [vae] epoch 22/30  loss=0.7121  elapsed=719.6s
+  [vae] epoch 23/30  loss=0.7083  elapsed=752.4s
+  [vae] epoch 24/30  loss=0.6970  elapsed=785.3s
+  [vae] epoch 25/30  loss=0.7027  elapsed=818.1s
+  [vae] epoch 26/30  loss=0.6834  elapsed=850.9s
+  [diff] epoch 2200/5000  loss=0.1945  best=0.1879  bad=286/500  elapsed=28375.2s
+  [vae] epoch 27/30  loss=0.6846  elapsed=883.7s
+  [vae] epoch 28/30  loss=0.6876  elapsed=916.5s
+  [vae] epoch 29/30  loss=0.6626  elapsed=949.0s
+  [vae] epoch 30/30  loss=0.6539  elapsed=981.4s
+  [diff] epoch 1/5000  loss=0.8521  best=0.8521  bad=0/500  elapsed=4.5s
+  [diff] epoch 100/5000  loss=0.2388  best=0.2387  bad=5/500  elapsed=433.4s
+  [diff] epoch 1900/5000  loss=0.0962  best=0.0929  bad=202/500  elapsed=24627.9s
+  [diff] epoch 1500/5000  loss=0.2158  best=0.2026  bad=197/500  elapsed=25690.2s
+  [diff] epoch 200/5000  loss=0.2199  best=0.2173  bad=1/500  elapsed=850.6s
+  [diff] epoch 2300/5000  loss=0.1962  best=0.1879  bad=386/500  elapsed=29642.3s
+  [diff] epoch 300/5000  loss=0.2095  best=0.2081  bad=17/500  elapsed=1258.6s
+  [diff] epoch 400/5000  loss=0.2058  best=0.2015  bad=12/500  elapsed=1667.6s
+  [diff] epoch 2000/5000  loss=0.0973  best=0.0929  bad=302/500  elapsed=25913.7s
+  [diff] epoch 1600/5000  loss=0.2108  best=0.2019  bad=71/500  elapsed=26966.0s
+  [diff] epoch 500/5000  loss=0.2009  best=0.1960  bad=15/500  elapsed=2081.1s
+  [diff] epoch 2400/5000  loss=0.1992  best=0.1879  bad=486/500  elapsed=30908.4s
+  [diff] epoch 600/5000  loss=0.1986  best=0.1932  bad=10/500  elapsed=2493.6s
+  [diff] early stop at epoch 2414/5000  best=0.1879  elapsed=31085.8s
+  [diff] epoch 700/5000  loss=0.1918  best=0.1895  bad=59/500  elapsed=2903.2s
+  [diff] epoch 2100/5000  loss=0.0979  best=0.0924  bad=80/500  elapsed=27209.3s
+done [1/2] seqsyntab/mimic/ar_mh_no_contrastive  status=success  elapsed=35027.6s  grid=583.8min  (1 ok, 0 fail, 0 skip)
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'use_contrastive': False})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=3.2452  elapsed=13.6s
+  [vae] epoch 2/30  loss=1.8116  elapsed=26.8s
+  [vae] epoch 3/30  loss=1.1529  elapsed=40.0s
+  [vae] epoch 4/30  loss=0.8248  elapsed=53.2s
+  [diff] epoch 1700/5000  loss=0.2051  best=0.2019  bad=171/500  elapsed=28238.2s
+  [vae] epoch 5/30  loss=0.6291  elapsed=66.4s
+  [vae] epoch 6/30  loss=0.5031  elapsed=79.7s
+  [vae] epoch 7/30  loss=0.4167  elapsed=92.9s
+  [vae] epoch 8/30  loss=0.3492  elapsed=106.2s
+  [vae] epoch 9/30  loss=0.2959  elapsed=119.5s
+  [vae] epoch 10/30  loss=0.2599  elapsed=132.7s
+  [vae] epoch 11/30  loss=0.2273  elapsed=146.0s
+  [diff] epoch 800/5000  loss=0.1894  best=0.1876  bad=5/500  elapsed=3304.5s
+  [vae] epoch 12/30  loss=0.2019  elapsed=159.2s
+  [vae] epoch 13/30  loss=0.1794  elapsed=172.2s
+  [vae] epoch 14/30  loss=0.1619  elapsed=185.1s
+  [vae] epoch 15/30  loss=0.1488  elapsed=198.1s
+  [vae] epoch 16/30  loss=0.1329  elapsed=211.0s
+  [vae] epoch 17/30  loss=0.1248  elapsed=224.0s
+  [vae] epoch 18/30  loss=0.1151  elapsed=237.0s
+  [vae] epoch 19/30  loss=0.1085  elapsed=250.0s
+  [vae] epoch 20/30  loss=0.1007  elapsed=262.9s
+  [vae] epoch 21/30  loss=0.0954  elapsed=275.9s
+  [vae] epoch 22/30  loss=0.0895  elapsed=288.8s
+  [vae] epoch 23/30  loss=0.0843  elapsed=301.8s
+  [vae] epoch 24/30  loss=0.0819  elapsed=314.7s
+  [vae] epoch 25/30  loss=0.0753  elapsed=327.7s
+  [vae] epoch 26/30  loss=0.0724  elapsed=340.7s
+  [vae] epoch 27/30  loss=0.0708  elapsed=353.7s
+  [vae] epoch 28/30  loss=0.0682  elapsed=366.6s
+  [vae] epoch 29/30  loss=0.0649  elapsed=380.0s
+  [vae] epoch 30/30  loss=0.0632  elapsed=393.2s
+  [diff] epoch 1/5000  loss=0.5327  best=0.5327  bad=0/500  elapsed=4.9s
+  [diff] epoch 900/5000  loss=0.1911  best=0.1872  bad=99/500  elapsed=3718.8s
+  [diff] epoch 100/5000  loss=0.0964  best=0.0964  bad=0/500  elapsed=412.1s
+  [diff] epoch 1000/5000  loss=0.1912  best=0.1860  bad=8/500  elapsed=4125.9s
+  [diff] epoch 200/5000  loss=0.0861  best=0.0835  bad=4/500  elapsed=814.4s
+  [diff] epoch 2200/5000  loss=0.0965  best=0.0924  bad=180/500  elapsed=28501.4s
+  [diff] epoch 1800/5000  loss=0.2103  best=0.2019  bad=271/500  elapsed=29514.0s
+  [diff] epoch 1100/5000  loss=0.1929  best=0.1860  bad=108/500  elapsed=4526.5s
+  [diff] epoch 300/5000  loss=0.0763  best=0.0755  bad=25/500  elapsed=1213.3s
+  [diff] epoch 1200/5000  loss=0.1921  best=0.1846  bad=80/500  elapsed=4928.8s
+  [diff] epoch 400/5000  loss=0.0731  best=0.0724  bad=31/500  elapsed=1615.9s
+  [diff] epoch 1300/5000  loss=0.1865  best=0.1846  bad=180/500  elapsed=5334.9s
+  [diff] epoch 500/5000  loss=0.0709  best=0.0685  bad=22/500  elapsed=2012.2s
+  [diff] epoch 2300/5000  loss=0.0958  best=0.0924  bad=280/500  elapsed=29783.7s
+  [diff] epoch 1400/5000  loss=0.1916  best=0.1846  bad=280/500  elapsed=5738.6s
+  [diff] epoch 1900/5000  loss=0.2098  best=0.2019  bad=371/500  elapsed=30786.5s
+  [diff] epoch 600/5000  loss=0.0681  best=0.0668  bad=19/500  elapsed=2416.0s
+  [diff] epoch 1500/5000  loss=0.1868  best=0.1846  bad=380/500  elapsed=6141.3s
+  [diff] epoch 700/5000  loss=0.0695  best=0.0655  bad=69/500  elapsed=2820.8s
+  [diff] epoch 1600/5000  loss=0.1873  best=0.1846  bad=480/500  elapsed=6542.8s
+  [diff] early stop at epoch 1620/5000  best=0.1846  elapsed=6623.3s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh_fm  status=success  elapsed=7670.9s  grid=642.7min  (2 ok, 0 fail, 0 skip)
+[grid] done in 642.7 min  (2 ok, 0 fail, 0 skip, 0 not run)
+  [diff] epoch 800/5000  loss=0.0658  best=0.0638  bad=65/500  elapsed=3228.3s
+  [diff] epoch 2400/5000  loss=0.0935  best=0.0924  bad=380/500  elapsed=31064.9s
+  [diff] epoch 2000/5000  loss=0.2102  best=0.2019  bad=471/500  elapsed=32059.7s
+  [diff] epoch 900/5000  loss=0.0654  best=0.0630  bad=26/500  elapsed=3627.1s
+  [diff] early stop at epoch 2029/5000  best=0.2019  elapsed=32428.1s
+  [diff] epoch 1000/5000  loss=0.0658  best=0.0623  bad=54/500  elapsed=4034.2s
+done [1/2] seqsyntab/mimic/ar_mh_no_contrastive  status=success  elapsed=39828.3s  grid=663.8min  (1 ok, 0 fail, 0 skip)
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'use_contrastive': False})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=3.2452  elapsed=13.3s
+  [vae] epoch 2/30  loss=1.8116  elapsed=26.4s
+  [diff] epoch 1100/5000  loss=0.0640  best=0.0623  bad=154/500  elapsed=4442.6s
+  [vae] epoch 3/30  loss=1.1529  elapsed=39.4s
+  [vae] epoch 4/30  loss=0.8248  elapsed=52.4s
+  [vae] epoch 5/30  loss=0.6291  elapsed=65.4s
+  [vae] epoch 6/30  loss=0.5031  elapsed=78.5s
+  [vae] epoch 7/30  loss=0.4167  elapsed=91.5s
+  [vae] epoch 8/30  loss=0.3492  elapsed=104.5s
+  [vae] epoch 9/30  loss=0.2959  elapsed=117.6s
+  [vae] epoch 10/30  loss=0.2599  elapsed=130.6s
+  [vae] epoch 11/30  loss=0.2273  elapsed=143.6s
+  [vae] epoch 12/30  loss=0.2019  elapsed=156.6s
+  [vae] epoch 13/30  loss=0.1794  elapsed=169.7s
+  [vae] epoch 14/30  loss=0.1619  elapsed=182.8s
+  [vae] epoch 15/30  loss=0.1488  elapsed=195.8s
+  [vae] epoch 16/30  loss=0.1329  elapsed=208.9s
+  [vae] epoch 17/30  loss=0.1248  elapsed=222.0s
+  [vae] epoch 18/30  loss=0.1151  elapsed=235.0s
+  [vae] epoch 19/30  loss=0.1085  elapsed=248.1s
+  [vae] epoch 20/30  loss=0.1007  elapsed=261.1s
+  [diff] epoch 2500/5000  loss=0.0959  best=0.0924  bad=94/500  elapsed=32345.3s
+  [vae] epoch 21/30  loss=0.0954  elapsed=274.2s
+  [vae] epoch 22/30  loss=0.0895  elapsed=287.2s
+  [vae] epoch 23/30  loss=0.0843  elapsed=300.3s
+  [vae] epoch 24/30  loss=0.0819  elapsed=313.3s
+  [vae] epoch 25/30  loss=0.0753  elapsed=326.4s
+  [vae] epoch 26/30  loss=0.0724  elapsed=339.4s
+  [vae] epoch 27/30  loss=0.0708  elapsed=352.4s
+  [vae] epoch 28/30  loss=0.0682  elapsed=365.5s
+  [vae] epoch 29/30  loss=0.0649  elapsed=378.6s
+  [vae] epoch 30/30  loss=0.0633  elapsed=391.7s
+  [diff] epoch 1/5000  loss=0.5327  best=0.5327  bad=0/500  elapsed=4.5s
+  [diff] epoch 1200/5000  loss=0.0654  best=0.0622  bad=5/500  elapsed=4856.8s
+  [diff] epoch 100/5000  loss=0.0964  best=0.0964  bad=0/500  elapsed=429.2s
+  [diff] epoch 1300/5000  loss=0.0655  best=0.0622  bad=105/500  elapsed=5261.3s
+  [diff] epoch 200/5000  loss=0.0861  best=0.0835  bad=4/500  elapsed=843.7s
+  [diff] epoch 1400/5000  loss=0.0630  best=0.0615  bad=36/500  elapsed=5657.4s
+  [diff] epoch 2600/5000  loss=0.0969  best=0.0924  bad=194/500  elapsed=33630.1s
+  [diff] epoch 300/5000  loss=0.0763  best=0.0755  bad=25/500  elapsed=1254.5s
+  [diff] epoch 1500/5000  loss=0.0650  best=0.0615  bad=136/500  elapsed=6062.2s
+  [diff] epoch 400/5000  loss=0.0731  best=0.0724  bad=31/500  elapsed=1659.5s
+  [diff] epoch 1600/5000  loss=0.0651  best=0.0611  bad=24/500  elapsed=6467.4s
+  [diff] epoch 500/5000  loss=0.0708  best=0.0685  bad=22/500  elapsed=2068.7s
+  [diff] epoch 1700/5000  loss=0.0651  best=0.0611  bad=124/500  elapsed=6881.3s
+  [diff] epoch 2700/5000  loss=0.0941  best=0.0924  bad=294/500  elapsed=34907.9s
+  [diff] epoch 600/5000  loss=0.0680  best=0.0668  bad=19/500  elapsed=2472.1s
+  [diff] epoch 1800/5000  loss=0.0637  best=0.0611  bad=224/500  elapsed=7291.7s
+  [diff] epoch 700/5000  loss=0.0695  best=0.0655  bad=69/500  elapsed=2870.0s
+  [diff] epoch 1900/5000  loss=0.0645  best=0.0611  bad=324/500  elapsed=7696.7s
+  [diff] epoch 800/5000  loss=0.0658  best=0.0637  bad=65/500  elapsed=3276.6s
+  [diff] epoch 2000/5000  loss=0.0647  best=0.0611  bad=424/500  elapsed=8108.8s
+  [diff] epoch 900/5000  loss=0.0654  best=0.0630  bad=26/500  elapsed=3678.9s
+  [diff] epoch 2100/5000  loss=0.0660  best=0.0607  bad=46/500  elapsed=8508.1s
+  [diff] epoch 2800/5000  loss=0.0951  best=0.0924  bad=394/500  elapsed=36193.0s
+  [diff] epoch 1000/5000  loss=0.0658  best=0.0623  bad=54/500  elapsed=4078.3s
+  [diff] epoch 2200/5000  loss=0.0631  best=0.0607  bad=146/500  elapsed=8918.1s
+  [diff] epoch 1100/5000  loss=0.0640  best=0.0623  bad=154/500  elapsed=4476.7s
+  [diff] epoch 2300/5000  loss=0.0630  best=0.0607  bad=246/500  elapsed=9326.0s
+  [diff] epoch 1200/5000  loss=0.0654  best=0.0622  bad=5/500  elapsed=4878.4s
+  [diff] epoch 2400/5000  loss=0.0637  best=0.0607  bad=346/500  elapsed=9731.3s
+  [diff] epoch 2900/5000  loss=0.0956  best=0.0924  bad=494/500  elapsed=37470.2s
+  [diff] early stop at epoch 2906/5000  best=0.0924  elapsed=37546.8s
+  [diff] epoch 1300/5000  loss=0.0655  best=0.0622  bad=105/500  elapsed=5282.1s
+  [diff] epoch 2500/5000  loss=0.0643  best=0.0607  bad=446/500  elapsed=10134.6s
+  [diff] early stop at epoch 2554/5000  best=0.0607  elapsed=10349.8s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  status=success  elapsed=10853.6s  grid=764.7min  (2 ok, 0 fail, 0 skip)
+[grid] done in 764.7 min  (2 ok, 0 fail, 0 skip, 0 not run)
+done [1/2] seqsyntab/mimic/ar_mh_boost_contrastive  status=success  elapsed=45898.4s  grid=765.0min  (1 ok, 0 fail, 0 skip)
+run  [2/2] seqsyntab/synthea_covid_10k/ar_mh_boost_contrastive  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'contrastive_weight': 5.0})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [diff] epoch 1400/5000  loss=0.0630  best=0.0615  bad=36/500  elapsed=5678.7s
+  [vae] epoch 1/30  loss=11.5175  elapsed=32.8s
+  [vae] epoch 2/30  loss=7.4414  elapsed=65.1s
+  [vae] epoch 3/30  loss=6.0611  elapsed=97.4s
+  [vae] epoch 4/30  loss=5.2618  elapsed=129.8s
+  [vae] epoch 5/30  loss=4.7623  elapsed=162.1s
+  [vae] epoch 6/30  loss=4.3805  elapsed=194.5s
+  [vae] epoch 7/30  loss=4.2011  elapsed=227.1s
+  [vae] epoch 8/30  loss=4.0351  elapsed=259.9s
+  [vae] epoch 9/30  loss=4.0497  elapsed=292.7s
+  [vae] epoch 10/30  loss=3.8327  elapsed=325.3s
+  [vae] epoch 11/30  loss=3.7576  elapsed=357.6s
+  [vae] epoch 12/30  loss=3.6211  elapsed=389.8s
+  [diff] epoch 1500/5000  loss=0.0651  best=0.0615  bad=136/500  elapsed=6081.7s
+  [vae] epoch 13/30  loss=3.4849  elapsed=422.1s
+  [vae] epoch 14/30  loss=3.4884  elapsed=454.6s
+  [vae] epoch 15/30  loss=3.4538  elapsed=487.3s
+  [vae] epoch 16/30  loss=3.3915  elapsed=520.0s
+  [vae] epoch 17/30  loss=3.3609  elapsed=552.7s
+  [vae] epoch 18/30  loss=3.2729  elapsed=585.4s
+  [vae] epoch 19/30  loss=3.3636  elapsed=618.0s
+  [vae] epoch 20/30  loss=3.1369  elapsed=650.7s
+  [vae] epoch 21/30  loss=3.1630  elapsed=683.3s
+  [vae] epoch 22/30  loss=3.0538  elapsed=715.9s
+  [vae] epoch 23/30  loss=3.0274  elapsed=748.6s
+  [vae] epoch 24/30  loss=3.0356  elapsed=781.1s
+  [diff] epoch 1600/5000  loss=0.0651  best=0.0611  bad=24/500  elapsed=6483.6s
+  [vae] epoch 25/30  loss=3.0856  elapsed=813.4s
+  [vae] epoch 26/30  loss=2.9965  elapsed=845.7s
+  [vae] epoch 27/30  loss=3.0044  elapsed=878.3s
+  [vae] epoch 28/30  loss=3.0355  elapsed=911.0s
+  [vae] epoch 29/30  loss=2.9284  elapsed=943.7s
+  [vae] epoch 30/30  loss=2.8788  elapsed=976.5s
+  [diff] epoch 1/5000  loss=1.3789  best=1.3789  bad=0/500  elapsed=5.2s
+  [diff] epoch 1700/5000  loss=0.0651  best=0.0611  bad=124/500  elapsed=6885.1s
+  [diff] epoch 100/5000  loss=0.2737  best=0.2635  bad=1/500  elapsed=438.9s
+  [diff] epoch 1800/5000  loss=0.0637  best=0.0611  bad=224/500  elapsed=7284.0s
+  [diff] epoch 200/5000  loss=0.2230  best=0.2189  bad=22/500  elapsed=871.7s
+  [diff] epoch 1900/5000  loss=0.0645  best=0.0611  bad=324/500  elapsed=7686.4s
+  [diff] epoch 300/5000  loss=0.1923  best=0.1923  bad=0/500  elapsed=1298.0s
+  [diff] epoch 2000/5000  loss=0.0646  best=0.0611  bad=424/500  elapsed=8090.0s
+  [diff] epoch 400/5000  loss=0.1741  best=0.1741  bad=0/500  elapsed=1725.9s
+  [diff] epoch 2100/5000  loss=0.0660  best=0.0607  bad=46/500  elapsed=8493.5s
+  [diff] epoch 500/5000  loss=0.1756  best=0.1624  bad=2/500  elapsed=2151.4s
+  [diff] epoch 2200/5000  loss=0.0631  best=0.0607  bad=146/500  elapsed=8897.7s
+  [diff] epoch 600/5000  loss=0.1653  best=0.1554  bad=32/500  elapsed=2572.2s
+  [diff] epoch 2300/5000  loss=0.0630  best=0.0607  bad=246/500  elapsed=9293.9s
+  [diff] epoch 700/5000  loss=0.1646  best=0.1515  bad=49/500  elapsed=2992.6s
+  [diff] epoch 2400/5000  loss=0.0637  best=0.0607  bad=346/500  elapsed=9687.1s
+  [diff] epoch 800/5000  loss=0.1568  best=0.1462  bad=58/500  elapsed=3420.1s
+  [diff] epoch 2500/5000  loss=0.0643  best=0.0607  bad=446/500  elapsed=10088.8s
+  [diff] early stop at epoch 2554/5000  best=0.0607  elapsed=10302.8s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  status=success  elapsed=10807.0s  grid=843.9min  (2 ok, 0 fail, 0 skip)
+[grid] done in 843.9 min  (2 ok, 0 fail, 0 skip, 0 not run)
+  [diff] epoch 900/5000  loss=0.1446  best=0.1442  bad=11/500  elapsed=3844.9s
+  [diff] epoch 1000/5000  loss=0.1506  best=0.1442  bad=111/500  elapsed=4267.0s
+  [diff] epoch 1100/5000  loss=0.1581  best=0.1407  bad=15/500  elapsed=4689.4s
+  [diff] epoch 1200/5000  loss=0.1474  best=0.1407  bad=115/500  elapsed=5117.4s
+  [diff] epoch 1300/5000  loss=0.1477  best=0.1407  bad=215/500  elapsed=5535.5s
+  [diff] epoch 1400/5000  loss=0.1511  best=0.1398  bad=33/500  elapsed=5958.8s
+  [diff] epoch 1500/5000  loss=0.1471  best=0.1390  bad=35/500  elapsed=6385.6s
+  [diff] epoch 1600/5000  loss=0.1490  best=0.1390  bad=135/500  elapsed=6811.9s
+  [diff] epoch 1700/5000  loss=0.1459  best=0.1390  bad=235/500  elapsed=7243.5s
+  [diff] epoch 1800/5000  loss=0.1423  best=0.1390  bad=335/500  elapsed=7669.1s
+  [diff] epoch 1900/5000  loss=0.1539  best=0.1390  bad=435/500  elapsed=8095.9s
+  [diff] epoch 2000/5000  loss=0.1501  best=0.1382  bad=94/500  elapsed=8518.4s
+  [diff] epoch 2100/5000  loss=0.1551  best=0.1375  bad=43/500  elapsed=8936.8s
+  [diff] epoch 2200/5000  loss=0.1483  best=0.1375  bad=143/500  elapsed=9357.7s
+  [diff] epoch 2300/5000  loss=0.1466  best=0.1364  bad=69/500  elapsed=9781.2s
+  [diff] epoch 2400/5000  loss=0.1463  best=0.1364  bad=70/500  elapsed=10206.5s
+  [diff] epoch 2500/5000  loss=0.1450  best=0.1364  bad=170/500  elapsed=10633.7s
+  [diff] epoch 2600/5000  loss=0.1538  best=0.1364  bad=270/500  elapsed=11060.5s
+  [diff] epoch 2700/5000  loss=0.1472  best=0.1364  bad=370/500  elapsed=11487.0s
+  [diff] epoch 2800/5000  loss=0.1538  best=0.1364  bad=470/500  elapsed=11910.9s
+  [diff] early stop at epoch 2830/5000  best=0.1364  elapsed=12035.4s
+done [2/2] seqsyntab/synthea_covid_10k/ar_mh_boost_contrastive  status=success  elapsed=13130.2s  grid=983.8min  (2 ok, 0 fail, 0 skip)
+[grid] done in 983.8 min  (2 ok, 0 fail, 0 skip, 0 not run)

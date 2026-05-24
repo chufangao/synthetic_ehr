@@ -1,0 +1,243 @@
+skip ddpm/ArticularyWordRecognition/baseline (cached)
+skip ddpm/ArticularyWordRecognition/kl_loss (cached)
+skip ddpm/ArticularyWordRecognition/linear_sched (cached)
+skip ddpm/Epilepsy/baseline (cached)
+skip ddpm/Epilepsy/kl_loss (cached)
+skip ddpm/Epilepsy/linear_sched (cached)
+skip ddpm/FingerMovements/baseline (cached)
+skip ddpm/FingerMovements/kl_loss (cached)
+skip ddpm/FingerMovements/linear_sched (cached)
+skip ddpm/Libras/baseline (cached)
+skip ddpm/Libras/kl_loss (cached)
+skip ddpm/Libras/linear_sched (cached)
+skip ddpm/config0/baseline (cached)
+skip ddpm/config0/kl_loss (cached)
+skip ddpm/config0/linear_sched (cached)
+skip ddpm/config1/baseline (cached)
+skip ddpm/config1/kl_loss (cached)
+skip ddpm/config1/linear_sched (cached)
+skip ddpm/config2/baseline (cached)
+skip ddpm/config2/kl_loss (cached)
+skip ddpm/config2/linear_sched (cached)
+skip ddpm/config3/baseline (cached)
+skip ddpm/config3/kl_loss (cached)
+skip ddpm/config3/linear_sched (cached)
+skip fflows/ArticularyWordRecognition/baseline (cached)
+skip fflows/ArticularyWordRecognition/no_fft (cached)
+skip fflows/ArticularyWordRecognition/no_flip (cached)
+skip fflows/Epilepsy/baseline (cached)
+skip fflows/Epilepsy/no_fft (cached)
+skip fflows/Epilepsy/no_flip (cached)
+skip fflows/FingerMovements/baseline (cached)
+skip fflows/FingerMovements/no_fft (cached)
+skip fflows/FingerMovements/no_flip (cached)
+skip fflows/config0/baseline (cached)
+skip fflows/config0/no_fft (cached)
+skip fflows/config0/no_flip (cached)
+skip fflows/config1/baseline (cached)
+skip fflows/config1/no_fft (cached)
+skip fflows/config1/no_flip (cached)
+skip fflows/config2/baseline (cached)
+skip fflows/config2/no_fft (cached)
+skip fflows/config2/no_flip (cached)
+skip fflows/config3/baseline (cached)
+skip fflows/config3/no_fft (cached)
+skip fflows/config3/no_flip (cached)
+skip halo/ArticularyWordRecognition/baseline (cached)
+skip halo/Epilepsy/baseline (cached)
+skip halo/FingerMovements/baseline (cached)
+skip halo/Libras/baseline (cached)
+skip halo/config0/baseline (cached)
+skip halo/config1/baseline (cached)
+skip halo/config2/baseline (cached)
+skip halo/config3/baseline (cached)
+skip halo/mimic/baseline (cached)
+run  halo/synthea_covid_10k/baseline  flow=ehr  rows=48279
+fail halo/synthea_covid_10k/baseline: KeyError: "['EXPIRE_FLAG'] not in index"
+skip promptehr/ArticularyWordRecognition/baseline (cached)
+skip promptehr/Epilepsy/baseline (cached)
+skip promptehr/FingerMovements/baseline (cached)
+skip promptehr/Libras/baseline (cached)
+skip promptehr/config0/baseline (cached)
+skip promptehr/config1/baseline (cached)
+skip promptehr/config2/baseline (cached)
+skip promptehr/config3/baseline (cached)
+skip promptehr/mimic/baseline (cached)
+run  promptehr/synthea_covid_10k/baseline  flow=ehr  rows=12165
+fail promptehr/synthea_covid_10k/baseline: KeyError: "['EXPIRE_FLAG'] not in index"
+skip seqsyntab/ArticularyWordRecognition/baseline (cached)
+run  seqsyntab/ArticularyWordRecognition/boost_contrastive  flow=sequential  rows=82800
+done seqsyntab/ArticularyWordRecognition/boost_contrastive  flow=sequential  elapsed=22.2s
+run  seqsyntab/ArticularyWordRecognition/flow_matching  flow=sequential  rows=82800
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/ArticularyWordRecognition/flow_matching  flow=sequential  elapsed=16.7s
+run  seqsyntab/ArticularyWordRecognition/fm_pooled  flow=sequential  rows=82800
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/ArticularyWordRecognition/fm_pooled  flow=sequential  elapsed=16.6s
+skip seqsyntab/ArticularyWordRecognition/no_col_encoder (cached)
+skip seqsyntab/ArticularyWordRecognition/no_contrastive (cached)
+skip seqsyntab/ArticularyWordRecognition/no_fft (cached)
+skip seqsyntab/ArticularyWordRecognition/pooled_latent (cached)
+skip seqsyntab/Epilepsy/baseline (cached)
+run  seqsyntab/Epilepsy/boost_contrastive  flow=sequential  rows=56650
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/Epilepsy/boost_contrastive  flow=sequential  elapsed=5.4s
+run  seqsyntab/Epilepsy/flow_matching  flow=sequential  rows=56648
+done seqsyntab/Epilepsy/flow_matching  flow=sequential  elapsed=5.3s
+run  seqsyntab/Epilepsy/fm_pooled  flow=sequential  rows=56549
+done seqsyntab/Epilepsy/fm_pooled  flow=sequential  elapsed=5.3s
+skip seqsyntab/Epilepsy/no_col_encoder (cached)
+skip seqsyntab/Epilepsy/no_contrastive (cached)
+skip seqsyntab/Epilepsy/no_fft (cached)
+skip seqsyntab/Epilepsy/pooled_latent (cached)
+skip seqsyntab/FingerMovements/baseline (cached)
+run  seqsyntab/FingerMovements/boost_contrastive  flow=sequential  rows=20800
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/FingerMovements/boost_contrastive  flow=sequential  elapsed=19.3s
+run  seqsyntab/FingerMovements/flow_matching  flow=sequential  rows=20800
+done seqsyntab/FingerMovements/flow_matching  flow=sequential  elapsed=19.0s
+run  seqsyntab/FingerMovements/fm_pooled  flow=sequential  rows=20800
+done seqsyntab/FingerMovements/fm_pooled  flow=sequential  elapsed=18.7s
+skip seqsyntab/FingerMovements/no_col_encoder (cached)
+skip seqsyntab/FingerMovements/no_contrastive (cached)
+skip seqsyntab/FingerMovements/no_fft (cached)
+skip seqsyntab/FingerMovements/pooled_latent (cached)
+skip seqsyntab/Libras/baseline (cached)
+run  seqsyntab/Libras/boost_contrastive  flow=sequential  rows=16200
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/Libras/boost_contrastive  flow=sequential  elapsed=4.4s
+run  seqsyntab/Libras/flow_matching  flow=sequential  rows=16200
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/Libras/flow_matching  flow=sequential  elapsed=4.4s
+run  seqsyntab/Libras/fm_pooled  flow=sequential  rows=16173
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/Libras/fm_pooled  flow=sequential  elapsed=4.4s
+skip seqsyntab/Libras/no_col_encoder (cached)
+skip seqsyntab/Libras/no_contrastive (cached)
+skip seqsyntab/Libras/no_fft (cached)
+skip seqsyntab/Libras/pooled_latent (cached)
+skip seqsyntab/config0/baseline (cached)
+run  seqsyntab/config0/boost_contrastive  flow=sequential  rows=63
+done seqsyntab/config0/boost_contrastive  flow=sequential  elapsed=1.8s
+run  seqsyntab/config0/flow_matching  flow=sequential  rows=43
+done seqsyntab/config0/flow_matching  flow=sequential  elapsed=1.8s
+run  seqsyntab/config0/fm_pooled  flow=sequential  rows=31
+done seqsyntab/config0/fm_pooled  flow=sequential  elapsed=1.7s
+skip seqsyntab/config0/no_col_encoder (cached)
+skip seqsyntab/config0/no_contrastive (cached)
+skip seqsyntab/config0/no_fft (cached)
+skip seqsyntab/config0/pooled_latent (cached)
+skip seqsyntab/config1/baseline (cached)
+run  seqsyntab/config1/boost_contrastive  flow=sequential  rows=53
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/config1/boost_contrastive  flow=sequential  elapsed=19.8s
+run  seqsyntab/config1/flow_matching  flow=sequential  rows=58
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+    LSTMClassifierEfficacy failed: ZeroDivisionError: float division by zero
+done seqsyntab/config1/flow_matching  flow=sequential  elapsed=20.2s
+run  seqsyntab/config1/fm_pooled  flow=sequential  rows=31
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/scipy/stats/_axis_nan_policy.py:531: RuntimeWarning:
+
+ks_2samp: Exact calculation unsuccessful. Switching to method=asymp.
+
+done seqsyntab/config1/fm_pooled  flow=sequential  elapsed=16.3s
+skip seqsyntab/config1/no_col_encoder (cached)
+skip seqsyntab/config1/no_contrastive (cached)
+skip seqsyntab/config1/no_fft (cached)
+skip seqsyntab/config1/pooled_latent (cached)
+skip seqsyntab/config2/baseline (cached)
+run  seqsyntab/config2/boost_contrastive  flow=sequential  rows=54
+done seqsyntab/config2/boost_contrastive  flow=sequential  elapsed=5.0s
+run  seqsyntab/config2/flow_matching  flow=sequential  rows=41
+done seqsyntab/config2/flow_matching  flow=sequential  elapsed=5.1s
+run  seqsyntab/config2/fm_pooled  flow=sequential  rows=38
+done seqsyntab/config2/fm_pooled  flow=sequential  elapsed=4.9s
+skip seqsyntab/config2/no_col_encoder (cached)
+skip seqsyntab/config2/no_contrastive (cached)
+skip seqsyntab/config2/no_fft (cached)
+skip seqsyntab/config2/pooled_latent (cached)
+skip seqsyntab/config3/baseline (cached)
+run  seqsyntab/config3/boost_contrastive  flow=sequential  rows=2944
+done seqsyntab/config3/boost_contrastive  flow=sequential  elapsed=9.3s
+run  seqsyntab/config3/flow_matching  flow=sequential  rows=3992
+done seqsyntab/config3/flow_matching  flow=sequential  elapsed=9.9s
+run  seqsyntab/config3/fm_pooled  flow=sequential  rows=4673
+done seqsyntab/config3/fm_pooled  flow=sequential  elapsed=9.8s
+skip seqsyntab/config3/no_col_encoder (cached)
+skip seqsyntab/config3/no_contrastive (cached)
+skip seqsyntab/config3/no_fft (cached)
+skip seqsyntab/config3/pooled_latent (cached)
+skip seqsyntab/mimic/baseline (cached)
+skip seqsyntab/mimic/boost_contrastive (cached)
+skip seqsyntab/mimic/fm_pooled (cached)
+skip seqsyntab/mimic/no_col_encoder (cached)
+skip seqsyntab/mimic/no_contrastive (cached)
+skip seqsyntab/mimic/no_fft (cached)
+skip seqsyntab/mimic/pooled_latent (cached)
+run  seqsyntab/synthea_covid_10k/baseline  flow=ehr  rows=53656
+fail seqsyntab/synthea_covid_10k/baseline: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/boost_contrastive  flow=ehr  rows=53288
+fail seqsyntab/synthea_covid_10k/boost_contrastive: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/flow_matching  flow=ehr  rows=55700
+fail seqsyntab/synthea_covid_10k/flow_matching: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/fm_pooled  flow=ehr  rows=54743
+fail seqsyntab/synthea_covid_10k/fm_pooled: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/no_col_encoder  flow=ehr  rows=53395
+fail seqsyntab/synthea_covid_10k/no_col_encoder: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/no_contrastive  flow=ehr  rows=53786
+fail seqsyntab/synthea_covid_10k/no_contrastive: KeyError: "['EXPIRE_FLAG'] not in index"
+run  seqsyntab/synthea_covid_10k/no_fft  flow=ehr  rows=53653
+fail seqsyntab/synthea_covid_10k/no_fft: KeyError: "['EXPIRE_FLAG'] not in index"
+skip tabsyn/ArticularyWordRecognition/baseline (cached)
+skip tabsyn/Epilepsy/baseline (cached)
+skip tabsyn/FingerMovements/baseline (cached)
+skip tabsyn/Libras/baseline (cached)
+skip tabsyn/config0/baseline (cached)
+skip tabsyn/config1/baseline (cached)
+skip tabsyn/config2/baseline (cached)
+skip tabsyn/config3/baseline (cached)
+skip timegan/ArticularyWordRecognition/baseline (cached)
+skip timegan/Epilepsy/baseline (cached)
+skip timegan/FingerMovements/baseline (cached)
+skip timegan/Libras/baseline (cached)
+skip timegan/config0/baseline (cached)
+skip timegan/config1/baseline (cached)
+skip timegan/config2/baseline (cached)
+skip timegan/config3/baseline (cached)
+skip tvae/ArticularyWordRecognition/baseline (cached)
+skip tvae/Epilepsy/baseline (cached)
+skip tvae/FingerMovements/baseline (cached)
+skip tvae/Libras/baseline (cached)
+skip tvae/config0/baseline (cached)
+skip tvae/config1/baseline (cached)
+skip tvae/config2/baseline (cached)
+skip tvae/config3/baseline (cached)
+
+wrote /home/chufan2/github/minimal_tabular_baseline/results/eval/aggregate_metrics.csv

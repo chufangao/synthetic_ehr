@@ -1,0 +1,17 @@
+===== run.sh @ 2026-05-04T13:49:40-05:00 =====
+host:    sunlab-serv-03.cs.illinois.edu
+pwd:     /home/chufan2/github/minimal_tabular_baseline
+log:     logs/run_20260504_134940.log
+models:  seqsyntab
+datasets:mimic synthea_covid_10k
+device:  cuda  seed: 0  skip_existing: true
+command: python run_benchmark.py --data-dir data --results-dir results --device cuda --seed 0 --skip-existing --models seqsyntab --datasets mimic synthea_covid_10k --shard 2 --num-shards 6
+=======================================
+[shard 2/6] running 4 tuples
+[grid] 4 tuples to run (1 models x 2 datasets, after exclusions)
+skip [1/4] seqsyntab/mimic/ar_mh (already succeeded)
+skip [2/4] seqsyntab/mimic/boost_contrastive (already succeeded)
+run  [3/4] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'use_fft': False, 'load_checkpoint': True, 'ar_multihot_head': True, 'multihot_loss_weight': 1.0, 'use_contrastive': False})
+done [3/4] seqsyntab/synthea_covid_10k/ar_mh_no_contrastive  status=failure  elapsed=3.4s  grid=0.1min  (0 ok, 1 fail, 2 skip)
+skip [4/4] seqsyntab/synthea_covid_10k/flow_matching (already succeeded)
+[grid] done in 0.1 min  (0 ok, 1 fail, 3 skip, 0 not run)

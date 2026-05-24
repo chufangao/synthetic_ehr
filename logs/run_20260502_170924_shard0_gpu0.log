@@ -1,0 +1,140 @@
+===== run.sh @ 2026-05-02T17:09:24-05:00 =====
+host:    sunlab-serv-03.cs.illinois.edu
+pwd:     /home/chufan2/github/minimal_tabular_baseline
+log:     logs/run_20260502_170924.log
+models:  seqsyntab halo promptehr
+datasets:Libras FingerMovements Epilepsy ArticularyWordRecognition config0 config1 config2 config3 mimic synthea_covid_10k
+device:  cuda  seed: 0  skip_existing: true
+command: python run_benchmark.py --data-dir data --results-dir results --device cuda --seed 0 --skip-existing --models seqsyntab halo promptehr --datasets Libras FingerMovements Epilepsy ArticularyWordRecognition config0 config1 config2 config3 mimic synthea_covid_10k --shard 0 --num-shards 5
+=======================================
+[shard 0/5] running 20 tuples
+[grid] 20 tuples to run (3 models x 10 datasets, after exclusions)
+skip [1/20] seqsyntab/Libras/baseline (already succeeded)
+skip [2/20] seqsyntab/Libras/boost_contrastive (already succeeded)
+skip [3/20] seqsyntab/FingerMovements/no_contrastive (already succeeded)
+skip [4/20] seqsyntab/FingerMovements/fm_pooled (already succeeded)
+skip [5/20] seqsyntab/Epilepsy/no_col_encoder (already succeeded)
+skip [6/20] seqsyntab/ArticularyWordRecognition/no_fft (already succeeded)
+skip [7/20] seqsyntab/ArticularyWordRecognition/flow_matching (already succeeded)
+skip [8/20] seqsyntab/config0/pooled_latent (already succeeded)
+skip [9/20] seqsyntab/config1/baseline (already succeeded)
+skip [10/20] seqsyntab/config1/boost_contrastive (already succeeded)
+skip [11/20] seqsyntab/config2/no_contrastive (already succeeded)
+skip [12/20] seqsyntab/config2/fm_pooled (already succeeded)
+skip [13/20] seqsyntab/config3/no_col_encoder (already succeeded)
+skip [14/20] seqsyntab/mimic/no_fft (already succeeded)
+run  [15/20] seqsyntab/mimic/flow_matching  (rows=48205, seqs=36653, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'diff_method': 'fm'})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=1.3069  elapsed=236.5s
+  [vae] epoch 2/30  loss=1.0739  elapsed=471.9s
+  [vae] epoch 3/30  loss=1.0369  elapsed=707.6s
+  [vae] epoch 4/30  loss=0.9854  elapsed=943.3s
+  [vae] epoch 5/30  loss=0.9755  elapsed=1178.7s
+  [vae] epoch 6/30  loss=0.9696  elapsed=1414.4s
+  [vae] epoch 7/30  loss=0.9681  elapsed=1650.4s
+  [vae] epoch 8/30  loss=0.9635  elapsed=1886.1s
+  [vae] epoch 9/30  loss=0.9614  elapsed=2121.7s
+  [vae] epoch 10/30  loss=0.9594  elapsed=2357.4s
+  [vae] epoch 11/30  loss=0.9558  elapsed=2592.8s
+  [vae] epoch 12/30  loss=0.9552  elapsed=2829.6s
+  [vae] epoch 13/30  loss=0.9534  elapsed=3065.0s
+  [vae] epoch 14/30  loss=0.9530  elapsed=3300.4s
+  [vae] epoch 15/30  loss=0.9518  elapsed=3535.9s
+  [vae] epoch 16/30  loss=0.9500  elapsed=3771.3s
+  [vae] epoch 17/30  loss=0.9490  elapsed=4006.5s
+  [vae] epoch 18/30  loss=0.9479  elapsed=4241.6s
+  [vae] epoch 19/30  loss=0.9484  elapsed=4477.0s
+  [vae] epoch 20/30  loss=0.9464  elapsed=4712.2s
+  [vae] epoch 21/30  loss=0.9445  elapsed=4947.7s
+  [vae] epoch 22/30  loss=0.9446  elapsed=5182.9s
+  [vae] epoch 23/30  loss=0.9433  elapsed=5418.3s
+  [vae] epoch 24/30  loss=0.9429  elapsed=5654.1s
+  [vae] epoch 25/30  loss=0.9434  elapsed=5889.8s
+  [vae] epoch 26/30  loss=0.9426  elapsed=6125.5s
+  [vae] epoch 27/30  loss=0.9417  elapsed=6361.1s
+  [vae] epoch 28/30  loss=0.9409  elapsed=6596.7s
+  [vae] epoch 29/30  loss=0.9409  elapsed=6831.8s
+  [vae] epoch 30/30  loss=0.9412  elapsed=7067.0s
+  [diff] epoch 1/5000  loss=0.2791  best=0.2791  bad=0/500  elapsed=13.3s
+  [diff] epoch 100/5000  loss=0.0941  best=0.0934  bad=1/500  elapsed=1297.2s
+  [diff] epoch 200/5000  loss=0.0900  best=0.0889  bad=5/500  elapsed=2641.4s
+  [diff] epoch 300/5000  loss=0.0875  best=0.0869  bad=31/500  elapsed=4007.4s
+  [diff] epoch 400/5000  loss=0.0870  best=0.0850  bad=12/500  elapsed=5384.9s
+  [diff] epoch 500/5000  loss=0.0861  best=0.0846  bad=16/500  elapsed=6764.0s
+  [diff] epoch 600/5000  loss=0.0849  best=0.0841  bad=22/500  elapsed=8161.0s
+  [diff] epoch 700/5000  loss=0.0842  best=0.0833  bad=6/500  elapsed=9554.0s
+  [diff] epoch 800/5000  loss=0.0838  best=0.0828  bad=55/500  elapsed=10942.7s
+  [diff] epoch 900/5000  loss=0.0851  best=0.0826  bad=15/500  elapsed=12229.1s
+  [diff] epoch 1000/5000  loss=0.0840  best=0.0825  bad=69/500  elapsed=13500.0s
+  [diff] epoch 1100/5000  loss=0.0844  best=0.0825  bad=169/500  elapsed=14771.2s
+  [diff] epoch 1200/5000  loss=0.0835  best=0.0818  bad=27/500  elapsed=16068.1s
+  [diff] epoch 1300/5000  loss=0.0834  best=0.0818  bad=127/500  elapsed=17342.9s
+  [diff] epoch 1400/5000  loss=0.0833  best=0.0818  bad=227/500  elapsed=18611.2s
+  [diff] epoch 1500/5000  loss=0.0840  best=0.0818  bad=327/500  elapsed=19881.2s
+  [diff] epoch 1600/5000  loss=0.0846  best=0.0817  bad=33/500  elapsed=21152.2s
+  [diff] epoch 1700/5000  loss=0.0839  best=0.0817  bad=133/500  elapsed=22424.1s
+  [diff] epoch 1800/5000  loss=0.0831  best=0.0816  bad=14/500  elapsed=23696.7s
+  [diff] epoch 1900/5000  loss=0.0829  best=0.0816  bad=114/500  elapsed=24966.3s
+  [diff] epoch 2000/5000  loss=0.0831  best=0.0816  bad=214/500  elapsed=26234.9s
+  [diff] epoch 2100/5000  loss=0.0836  best=0.0816  bad=314/500  elapsed=27503.4s
+  [diff] epoch 2200/5000  loss=0.0851  best=0.0816  bad=414/500  elapsed=28823.4s
+  [diff] early stop at epoch 2286/5000  best=0.0816  elapsed=29957.2s
+done [15/20] seqsyntab/mimic/flow_matching  status=success  elapsed=37285.7s  grid=621.4min  (1 ok, 0 fail, 14 skip)
+run  [16/20] seqsyntab/synthea_covid_10k/pooled_latent  (rows=53542, seqs=12165, kwargs={'device': 'cuda', 'random_state': 0, 'vae_n_iter': 30, 'diff_n_iter': 5000, 'd_token': 32, 'seq_latent': False})
+/home/chufan2/miniconda3/envs/seq/lib/python3.9/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn was passed bias=False
+  warnings.warn(
+  [vae] epoch 1/30  loss=2.2722  elapsed=33.4s
+  [vae] epoch 2/30  loss=1.5013  elapsed=66.0s
+  [vae] epoch 3/30  loss=1.2918  elapsed=98.7s
+  [vae] epoch 4/30  loss=1.1802  elapsed=131.6s
+  [vae] epoch 5/30  loss=1.0646  elapsed=164.2s
+  [vae] epoch 6/30  loss=1.0376  elapsed=196.7s
+  [vae] epoch 7/30  loss=0.9614  elapsed=229.2s
+  [vae] epoch 8/30  loss=0.9402  elapsed=261.6s
+  [vae] epoch 9/30  loss=0.8995  elapsed=293.6s
+  [vae] epoch 10/30  loss=0.8725  elapsed=325.2s
+  [vae] epoch 11/30  loss=0.8716  elapsed=356.8s
+  [vae] epoch 12/30  loss=0.8428  elapsed=388.6s
+  [vae] epoch 13/30  loss=0.8383  elapsed=420.4s
+  [vae] epoch 14/30  loss=0.8101  elapsed=451.6s
+  [vae] epoch 15/30  loss=0.7788  elapsed=483.2s
+  [vae] epoch 16/30  loss=0.7510  elapsed=514.7s
+  [vae] epoch 17/30  loss=0.7545  elapsed=546.3s
+  [vae] epoch 18/30  loss=0.7517  elapsed=577.4s
+  [vae] epoch 19/30  loss=0.7266  elapsed=608.7s
+  [vae] epoch 20/30  loss=0.7466  elapsed=639.9s
+  [vae] epoch 21/30  loss=0.7078  elapsed=671.1s
+  [vae] epoch 22/30  loss=0.6958  elapsed=702.5s
+  [vae] epoch 23/30  loss=0.6967  elapsed=733.6s
+  [vae] epoch 24/30  loss=0.6946  elapsed=764.9s
+  [vae] epoch 25/30  loss=0.6757  elapsed=796.5s
+  [vae] epoch 26/30  loss=0.6730  elapsed=828.1s
+  [vae] epoch 27/30  loss=0.6602  elapsed=859.6s
+  [vae] epoch 28/30  loss=0.6553  elapsed=891.3s
+  [vae] epoch 29/30  loss=0.6647  elapsed=922.5s
+  [vae] epoch 30/30  loss=0.6418  elapsed=953.8s
+  [diff] epoch 1/5000  loss=4.2526  best=4.2526  bad=0/500  elapsed=1.6s
+  [diff] epoch 100/5000  loss=1.2317  best=1.2317  bad=0/500  elapsed=117.0s
+  [diff] epoch 200/5000  loss=1.1375  best=1.1329  bad=11/500  elapsed=233.2s
+  [diff] epoch 300/5000  loss=1.0930  best=1.0635  bad=26/500  elapsed=348.1s
+  [diff] epoch 400/5000  loss=1.0486  best=1.0165  bad=5/500  elapsed=456.1s
+  [diff] epoch 500/5000  loss=0.9917  best=0.9812  bad=1/500  elapsed=570.7s
+  [diff] epoch 600/5000  loss=0.9745  best=0.9512  bad=8/500  elapsed=685.1s
+  [diff] epoch 700/5000  loss=0.9543  best=0.9386  bad=12/500  elapsed=800.9s
+  [diff] epoch 800/5000  loss=0.9205  best=0.9147  bad=48/500  elapsed=916.1s
+  [diff] epoch 900/5000  loss=0.9073  best=0.9016  bad=89/500  elapsed=1033.1s
+  [diff] epoch 1000/5000  loss=0.9116  best=0.8898  bad=24/500  elapsed=1149.0s
+  [diff] epoch 1100/5000  loss=0.9101  best=0.8812  bad=17/500  elapsed=1265.8s
+  [diff] epoch 1200/5000  loss=0.9270  best=0.8746  bad=66/500  elapsed=1383.9s
+  [diff] epoch 1300/5000  loss=0.9108  best=0.8746  bad=166/500  elapsed=1504.3s
+  [diff] epoch 1400/5000  loss=0.8987  best=0.8746  bad=266/500  elapsed=1621.1s
+  [diff] epoch 1500/5000  loss=0.9155  best=0.8746  bad=366/500  elapsed=1730.0s
+  [diff] epoch 1600/5000  loss=0.8975  best=0.8746  bad=466/500  elapsed=1837.1s
+  [diff] early stop at epoch 1634/5000  best=0.8746  elapsed=1873.8s
+done [16/20] seqsyntab/synthea_covid_10k/pooled_latent  status=success  elapsed=2871.9s  grid=669.3min  (2 ok, 0 fail, 14 skip)
+skip [17/20] halo/Libras/baseline (already succeeded)
+skip [18/20] halo/config1/baseline (already succeeded)
+skip [19/20] promptehr/Libras/baseline (already succeeded)
+skip [20/20] promptehr/config1/baseline (already succeeded)
+[grid] done in 669.3 min  (2 ok, 0 fail, 18 skip, 0 not run)

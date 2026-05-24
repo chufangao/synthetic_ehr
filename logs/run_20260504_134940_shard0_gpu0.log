@@ -1,0 +1,16 @@
+===== run.sh @ 2026-05-04T13:49:40-05:00 =====
+host:    sunlab-serv-03.cs.illinois.edu
+pwd:     /home/chufan2/github/minimal_tabular_baseline
+log:     logs/run_20260504_134940.log
+models:  seqsyntab
+datasets:mimic synthea_covid_10k
+device:  cuda  seed: 0  skip_existing: true
+command: python run_benchmark.py --data-dir data --results-dir results --device cuda --seed 0 --skip-existing --models seqsyntab --datasets mimic synthea_covid_10k --shard 0 --num-shards 6
+=======================================
+[shard 0/6] running 4 tuples
+[grid] 4 tuples to run (1 models x 2 datasets, after exclusions)
+skip [1/4] seqsyntab/mimic/baseline (already succeeded)
+skip [2/4] seqsyntab/mimic/pooled_latent (already succeeded)
+skip [3/4] seqsyntab/synthea_covid_10k/no_fft (already succeeded)
+skip [4/4] seqsyntab/synthea_covid_10k/no_col_encoder (already succeeded)
+[grid] done in 0.0 min  (0 ok, 0 fail, 4 skip, 0 not run)
