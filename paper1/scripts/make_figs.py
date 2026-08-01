@@ -35,6 +35,15 @@ plt.rcParams.update({
 PALETTE = sns.color_palette("colorblind")
 
 df = pd.read_csv(CSV)
+# paper1 R14: since the multi-seed fix the aggregate can contain replicate rows
+# whose `variant` carries a `__s<N>` tag (seed 0 keeps the bare name). Every
+# figure below is a single-point-per-variant plot, and two of them select
+# variants by PREFIX (`variant.str.startswith("ar_mh")`, and the sort-all-
+# variants appendix bar), so replicates would silently appear as extra bars.
+# Restrict to seed 0 here; dispersion belongs in the tables, via
+# paper1/tools/aggregate_seeds.py.
+if "seed" in df.columns:
+    df = df[df["seed"] == 0].copy()
 mimic = df[(df.model == "seqsyntab") & (df.dataset == "mimic")].copy()
 synth = df[(df.model == "seqsyntab") & (df.dataset == "synthea_covid_10k")].copy()
 halo_mimic = df[(df.model == "halo") & (df.dataset == "mimic")].iloc[0]

@@ -18,6 +18,7 @@ import argparse
 import ast
 import copy
 import json
+import re
 import sys
 import time
 import traceback
@@ -43,7 +44,8 @@ from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent))
 from run_benchmark import (  # noqa: E402
-    EHR_TEST_PATIENTS, _parse_multicat, ehr_patient_split, load_dataset)
+    EHR_TEST_PATIENTS, SEED_DIR_SEP, _parse_multicat, ehr_patient_split,
+    load_dataset)
 
 warnings.filterwarnings("ignore", category=scipy.stats.NearConstantInputWarning, module="sdmetrics")
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -699,7 +701,8 @@ def compute_prevalence_metrics(train_ehr, syn_ehr, subject_col, code_col):
     n_tr = train_ehr[subject_col].nunique()
     n_sy = syn_ehr[subject_col].nunique()
     if n_tr == 0 or n_sy == 0:
-        return {"Prevalence_R2": 0.0, "Prevalence_Pearson": 0.0, "Prevalence_RMSE": 0.0}
+        return {"Prevalence_R2": 0.0, "Prevalence_Pearson": 0.0, "Prevalence_RMSE": 0.0,
+                "Prevalence_Jaccard": 0.0}
     tr_counts = train_ehr.groupby(code_col)[subject_col].nunique()
     sy_counts = syn_ehr.groupby(code_col)[subject_col].nunique()
     df = pd.DataFrame({"real": tr_counts / n_tr, "syn": sy_counts / n_sy}).fillna(0)
@@ -707,10 +710,18 @@ def compute_prevalence_metrics(train_ehr, syn_ehr, subject_col, code_col):
         rho = 0.0
     else:
         rho, _ = pearsonr(df["real"], df["syn"])
+    # Weighted Jaccard over per-code prevalence vectors. Robust to the std-
+    # collapse that drives Pearson to 0 when synth saturates (e.g. on
+    # bot-{1,5,10}% strata under the Wk-4 fixed-slot encoding). Range [0,1];
+    # 1 = identical prevalence per code, 0 = disjoint support.
+    j_num = np.minimum(df["real"], df["syn"]).sum()
+    j_den = np.maximum(df["real"], df["syn"]).sum()
+    jaccard = float(j_num / j_den) if j_den > 0 else 0.0
     return {
         "Prevalence_R2":      float(skmetrics.r2_score(df["real"], df["syn"])),
         "Prevalence_Pearson": float(rho),
         "Prevalence_RMSE":    float(np.sqrt(skmetrics.mean_squared_error(df["real"], df["syn"]))),
+        "Prevalence_Jaccard": jaccard,
     }
 
 
@@ -916,7 +927,7 @@ def _bottom_pct_codes(long_df, code_col, pct):
 
 def eval_ehr(real_df, syn_df, multicat_cols, seq_key, seq_idx, label_col,
              device="cuda", smoke=False, sample_size=None, icd_bottom_pct=None,
-             split_ids=None):
+             split_ids=None, metrics_subset="all"):
     """Cell 13 logic: explode → train/test split → calculate_all_metrics.
     `label_col=None` runs only the label-free metrics (NNAAR, MIA, prevalence)
     and skips MLE/discriminator utility, which require a binary label.
@@ -977,7 +988,7 @@ def eval_ehr(real_df, syn_df, multicat_cols, seq_key, seq_idx, label_col,
         train_ehr=train_ehr, test_ehr=test_ehr, syn_ehr=syn_long,
         subject_col=seq_key, visit_col=seq_idx, code_col=code_col,
         label_col=label_col if has_label else None,
-        sample_size=sample, mode="lstm", lstm_params=lstm_params, metrics_subset="all",
+        sample_size=sample, mode="lstm", lstm_params=lstm_params, metrics_subset=metrics_subset,
     )
     out["flow"] = "ehr"
     out["n_real_subjects"] = int(real_long[seq_key].nunique())
@@ -1080,12 +1091,34 @@ def parse_args(argv=None):
     p.add_argument("--seed",   type=int, default=SEED)
     p.add_argument("--nnaar-sample-size", type=int, default=None,
                    help=f"Override NNAAR/MIA sample size; default={NNAAR_SAMPLE_SIZE} (smoke={NNAAR_SAMPLE_SIZE_SMOKE}).")
+    p.add_argument("--metrics-subset", choices=["all", "utility", "privacy"], default="all",
+                   help="Subset of metric families to compute. 'utility' = "
+                        "Prevalence + Jaccard + MLE (skips NNAAR/MIA, which "
+                        "OOM on large vocab × large synth datasets like MIMIC-IV).")
     p.add_argument("--label-col", default="EXPIRE_FLAG",
                    help="Binary label column for the EHR flow. Per-dataset "
                         "overrides in PER_DATASET_LABEL take precedence; pass "
                         "the literal string 'none' to disable label-based "
                         "metrics globally.")
 
+    p.add_argument("--aggregate-name", default="aggregate_metrics.csv",
+                   help="Filename for the on-disk aggregate CSV written into "
+                        "--eval-out at the end of the run. Default preserves "
+                        "the project-wide aggregate_metrics.csv. Pass e.g. "
+                        "aggregate_metrics_wk4.csv when running a sub-aggregate "
+                        "so the project-wide CSV is not overwritten. The "
+                        "aggregate reads every metrics*.json on disk, so if "
+                        "--aggregate-models is also passed it restricts which "
+                        "model dirs contribute rows.")
+    p.add_argument("--aggregate-models", nargs="+", default=None,
+                   help="Restrict the aggregate CSV to these model names. "
+                        "Default = all models present under --eval-out.")
+    p.add_argument("--icd-bottom-pct", nargs="+", type=float, default=None,
+                   help="Repeat the EHR-flow eval restricted to the rarest pct%% "
+                        "of codes. Per paper2/plan3.md the headline reports "
+                        "bot-{1,5,10,25}. Each pct writes metrics_bot<pct>.json "
+                        "alongside the unrestricted metrics.json so the existing "
+                        "aggregator picks up both. Pass --icd-bottom-pct 1 5 10 25.")
     p.add_argument("--skip-existing", action=argparse.BooleanOptionalAction, default=True,
                    help="Skip tuples where metrics.json already exists. Pass "
                         "--no-skip-existing to force re-evaluation of every run.")
@@ -1106,28 +1139,102 @@ def _resolve_device(requested):
     return requested
 
 
-def _write_aggregate(eval_out):
-    """Build aggregate_metrics.csv from every metrics.json under eval_out.
-    Always full-disk, so a filtered eval invocation (e.g. one --variants) does
-    not clobber the table with a partial subset."""
+_SEED_TAG_RE = re.compile(re.escape(SEED_DIR_SEP) + r"(\d+)$")
+
+
+def split_seed_tag(variant_dirname):
+    """Split a results directory name into (variant_base, seed_or_None).
+
+    Inverse of ``run_benchmark.seed_variant_dirname``. ``"no_fft__s2"`` ->
+    ``("no_fft", 2)``; ``"no_fft"`` -> ``("no_fft", None)``.
+
+    The separator is a DOUBLE underscore on purpose: single-underscore ``_s<N>``
+    suffixes already occur inside legitimate variant names on disk
+    (``halo_calibrun_vanilla_s0`` ... ``_s4``), and those must NOT be parsed as
+    seed tags — they are distinct variants, not replicates.
+    """
+    m = _SEED_TAG_RE.search(variant_dirname)
+    if not m:
+        return variant_dirname, None
+    return variant_dirname[: m.start()], int(m.group(1))
+
+
+def _seed_from_config(results_dir, model, dataset, variant_dirname):
+    """Seed actually used by a run, read from its config.json, or None.
+
+    This is the authoritative source: ``run_benchmark.build_kwargs`` writes
+    ``kwargs["random_state"] = args.seed`` for *every* run, including all the
+    legacy single-seed results already on disk (which therefore correctly
+    report seed 0). The ``__s<N>`` directory tag is only a fallback, for the
+    case where the results tree is not co-located with the eval tree.
+    """
+    if results_dir is None:
+        return None
+    cfg = Path(results_dir) / model / dataset / variant_dirname / "config.json"
+    try:
+        with open(cfg) as f:
+            j = json.load(f)
+    except Exception:
+        return None
+    for v in (j.get("seed"), (j.get("kwargs") or {}).get("random_state")):
+        if v is None:
+            continue
+        try:
+            return int(v)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _write_aggregate(eval_out, name="aggregate_metrics.csv", model_filter=None,
+                     results_dir=None):
+    """Build the aggregate CSV from every metrics*.json under eval_out.
+    Always reads full-disk, so a filtered eval invocation (e.g. one --variants)
+    does not clobber the table with a partial subset.
+
+    `name` selects the output filename (default preserves the legacy
+    `aggregate_metrics.csv`); pass e.g. `aggregate_metrics_wk4.csv` to keep
+    a wk4 sub-aggregate separate from the project-wide one.
+    `model_filter` (iterable of model names) restricts which on-disk
+    metrics*.json files contribute rows — useful when writing a sub-aggregate
+    that should only contain wk4 models.
+    `results_dir` (the run tree, not the eval tree) lets each row's `seed`
+    column be read from the run's config.json rather than inferred from the
+    directory name; pass it whenever it is available."""
     all_rows = []
-    for mp in sorted(eval_out.rglob("metrics.json")):
+    filt = set(model_filter) if model_filter is not None else None
+    for mp in sorted(eval_out.rglob("metrics*.json")):
+        # Match both metrics.json (full vocab) and metrics_bot<pct>.json (rare
+        # strata written by the --icd-bottom-pct flow). The pct column in the
+        # aggregate distinguishes them.
         parts = mp.parent.relative_to(eval_out).parts
         if len(parts) != 3:
             continue
         m, d, v = parts
+        if filt is not None and m not in filt:
+            continue
         try:
             metrics = json.load(open(mp))
         except Exception as e:
             print(f"warn: failed to read {mp}: {e}")
             continue
-        all_rows.append({"model": m, "dataset": d, "variant": v, **metrics})
+        # paper1 R14 seed provenance. `variant` deliberately stays the on-disk
+        # directory name, so every pre-existing consumer that looks up an
+        # exact variant string ("no_fft", "ar_mh", ...) keeps selecting exactly
+        # the seed-0 row it selected before. `variant_base` strips the __s<N>
+        # tag and `seed` names the replicate; paper1/tools/aggregate_seeds.py
+        # groups on (model, dataset, variant_base).
+        v_base, tag_seed = split_seed_tag(v)
+        seed = _seed_from_config(results_dir, m, d, v)
+        if seed is None:
+            seed = tag_seed if tag_seed is not None else 0
+        all_rows.append({"model": m, "dataset": d, "variant": v,
+                         "variant_base": v_base, "seed": seed, **metrics})
     if not all_rows:
         return
     agg = pd.DataFrame(all_rows)
-    agg.to_csv(eval_out / "aggregate_metrics.csv", index=False)
-    print(f"\nwrote {eval_out / 'aggregate_metrics.csv'}  "
-          f"({len(all_rows)} rows from disk)")
+    agg.to_csv(eval_out / name, index=False)
+    print(f"\nwrote {eval_out / name}  ({len(all_rows)} rows from disk)")
 
 
 def main(argv=None):
@@ -1144,7 +1251,9 @@ def main(argv=None):
         print(f"[shard {args.shard}/{args.num_shards}] running {len(runs)} runs")
     if not runs:
         print("no runs to evaluate; refreshing aggregate from existing metrics.json files")
-        _write_aggregate(args.eval_out)
+        _write_aggregate(args.eval_out, name=args.aggregate_name,
+                         model_filter=args.aggregate_models,
+                         results_dir=args.results_dir)
         return
 
     real_cache = {}              # dataset -> (df, num, cat, multi, sk, si)
@@ -1198,8 +1307,20 @@ def main(argv=None):
                     real_df, syn_df, multi_cols, seq_key, seq_idx,
                     label_col=ds_label, device=device, smoke=args.smoke,
                     sample_size=args.nnaar_sample_size, split_ids=split_ids,
+                    metrics_subset=args.metrics_subset,
                 )
                 shapes_df = trends_df = None
+                # paper2/plan3.md headline: bot-{1,5,10,25}% Prevalence-Pearson.
+                # Run the rare-stratum evals *after* we've written the unrestricted
+                # metrics.json below — that way a crash in the pct loop doesn't
+                # eat the full-vocab metrics. Stash the work for after the write.
+                _pct_jobs = list(args.icd_bottom_pct or [])
+                _pct_ctx = dict(real_df=real_df, syn_df=syn_df,
+                                multi_cols=multi_cols, seq_key=seq_key,
+                                seq_idx=seq_idx, label_col=ds_label,
+                                device=device, smoke=args.smoke,
+                                sample_size=args.nnaar_sample_size,
+                                split_ids=split_ids, out_dir=out_dir)
             elif flow == "sequential":
                 if ds not in real_features_cache:
                     real_features_cache[ds] = calculate_features(
@@ -1223,6 +1344,38 @@ def main(argv=None):
                            "flow": flow}, f, indent=2)
             rows.append({"model": model_name, "dataset": ds, "variant": var, **metrics})
             print(f"done {model_name}/{ds}/{var}  flow={flow}  elapsed={metrics['elapsed_sec']:.1f}s")
+            # Rare-code stratum evals — done after the unrestricted write so a
+            # crash here doesn't lose the full-vocab metrics.
+            if flow == "ehr" and _pct_jobs:
+                def _fmt(v):
+                    return f"{v:.4f}" if isinstance(v, (int, float)) else str(v)
+                for pct in _pct_jobs:
+                    label = int(pct) if pct == int(pct) else pct
+                    pct_path = out_dir / f"metrics_bot{label}.json"
+                    if args.skip_existing and pct_path.exists():
+                        continue
+                    t_pct = time.time()
+                    try:
+                        pct_metrics = eval_ehr(
+                            real_df=_pct_ctx["real_df"], syn_df=_pct_ctx["syn_df"],
+                            multicat_cols=_pct_ctx["multi_cols"],
+                            seq_key=_pct_ctx["seq_key"], seq_idx=_pct_ctx["seq_idx"],
+                            label_col=_pct_ctx["label_col"],
+                            device=_pct_ctx["device"], smoke=_pct_ctx["smoke"],
+                            sample_size=_pct_ctx["sample_size"],
+                            split_ids=_pct_ctx["split_ids"],
+                            icd_bottom_pct=pct,
+                        )
+                        pct_metrics["elapsed_sec"] = time.time() - t_pct
+                        with open(pct_path, "w") as f:
+                            json.dump(pct_metrics, f, indent=2, default=str)
+                        print(f"  bot{pct:g}% Prevalence_Pearson="
+                              f"{_fmt(pct_metrics.get('Prevalence_Pearson'))}  "
+                              f"nnaar={_fmt(pct_metrics.get('nnaar'))}  "
+                              f"n_codes_kept={pct_metrics.get('n_unique_codes_kept','?')}  "
+                              f"({pct_metrics['elapsed_sec']:.1f}s)")
+                    except Exception as ee:
+                        print(f"  bot{pct:g}% FAILED: {type(ee).__name__}: {ee}")
         except KeyboardInterrupt:
             raise
         except Exception as e:
@@ -1248,7 +1401,9 @@ def main(argv=None):
             except Exception as e:
                 print(f"plot fail {model_name}/{ds}/{var}: {type(e).__name__}: {e}")
 
-    _write_aggregate(args.eval_out)
+    _write_aggregate(args.eval_out, name=args.aggregate_name,
+                     model_filter=args.aggregate_models,
+                     results_dir=args.results_dir)
 
 
 if __name__ == "__main__":

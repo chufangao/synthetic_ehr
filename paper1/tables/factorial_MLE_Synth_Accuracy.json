@@ -1,0 +1,49 @@
+{
+  "dataset": "mimic",
+  "model": "seqsyntab",
+  "metric": "MLE_Synth_Accuracy",
+  "coverage": "3/8",
+  "missing": [
+    "('focal', 'seq', 'edm')=fix_no_fft",
+    "('focal', 'seq', 'fm')=fix_flow_matching",
+    "('focal', 'pooled', 'edm')=fix_pooled_latent",
+    "('focal', 'pooled', 'fm')=fix_fm_pooled",
+    "('ar', 'pooled', 'fm')=ar_mh_fm_pooled"
+  ],
+  "cells": {
+    "ar|seq|edm": {
+      "variant": "ar_mh",
+      "values": [
+        0.79
+      ],
+      "mean": 0.79,
+      "n_seeds": 1
+    },
+    "ar|seq|fm": {
+      "variant": "ar_mh_fm",
+      "values": [
+        0.804
+      ],
+      "mean": 0.804,
+      "n_seeds": 1
+    },
+    "ar|pooled|edm": {
+      "variant": "ar_mh_pooled_latent",
+      "values": [
+        0.789
+      ],
+      "mean": 0.789,
+      "n_seeds": 1
+    }
+  },
+  "main_effects": {
+    "head": null,
+    "geometry": -0.0010000000000000009,
+    "sampler": 0.014000000000000012
+  },
+  "interactions": {
+    "head x geometry": null,
+    "head x sampler": null,
+    "geometry x sampler": null
+  }
+}

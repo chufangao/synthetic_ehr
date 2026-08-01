@@ -1,0 +1,28 @@
+{
+  "config": {
+    "dataset": "mimic",
+    "data_dir": "/home/chufan2/github/synthetic_ehr/data",
+    "ckpt": "results/mdlm_ehr/mimic/wk5_baseline/checkpoint.pt",
+    "gpu": "0",
+    "n_seq": "2000",
+    "batch": "128",
+    "nfe": "128",
+    "gen_temp": "1.0",
+    "seed": "0",
+    "out": "paper2/figures/r2_pihat_gap.json"
+  },
+  "cpt_incl": 70.12400817871094,
+  "cpt_struct": 62.48899841308594,
+  "cpt_real_train": 13.902812957763672,
+  "L1_incl_vs_struct": 7.635003566741943,
+  "L1_incl_vs_pistar": 57.22686004638672,
+  "L1_struct_vs_pistar": 49.71376419067383,
+  "max_abs_gap": 0.13250002264976501,
+  "mean_ratio_incl_over_struct_nonzero": 1.139328122138977,
+  "n_codes_incl_gt_struct": 1562,
+  "n_codes_struct_gt_incl": 0,
+  "tail_L1_incl_vs_struct": 0.049000002443790436,
+  "tail_bias_incl": 0.00010563901014393196,
+  "tail_bias_struct": 8.3715065557044e-05,
+  "pearson_incl_struct": 0.9977713325439365
+}

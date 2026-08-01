@@ -1,0 +1,141 @@
+Meta Review of Submission29691 by Area Chair MbGT
+Meta Reviewby Area Chair MbGT20 Jul 2026, 13:44 (modified: 25 Jul 2026, 08:53)Senior Area Chairs, Area Chairs, Reviewers Submitted, Program Chairs, Area Chair MbGT, AuthorsRevisions
+Metareview:
+This paper investigates generative models for sequential Electronic Health Record (EHR) generation. Specifically, the authors aim to explore key design decisions and ultimately provide practical guidance.
+
+The work would benefit from a clearer articulation of the contribution (f6nx). (While the introduction ostensibly enumerates these, really this is more a description listing what the authors have done, rather than the actual takeaways.) Moreover, the guidance that is on offer is somewhat limited in scope (uabk), and the methodological novelty is modest (36gt).
+
+Add:
+Official Review of Submission29691 by Reviewer f6nx
+Official Reviewby Reviewer f6nx27 Jun 2026, 21:38 (modified: 25 Jul 2026, 08:54)Program Chairs, Senior Area Chairs, Area Chairs, Reviewers Submitted, Reviewer f6nx, AuthorsRevisions
+Summary:
+The paper presents a controlled empirical study of latent-space design for sequential-tabular and EHR generation, ablating three orthogonal designs: (1) decoder head (single-step focal multi-hot vs. autoregressive over codes), (2) latent geometry (per-timestep sequential vs. pooled per-patient), and (3) sampler (diffusion vs. conditional flow matching), on MIMIC-III, Synthea-COVID-10k, and eight small-scale sequential benchmarks.
+
+Contribution Type: General: Most submissions will fall into this type.
+Strengths And Weaknesses:
+Strengths
+
+The paper is clearly motivated. The three flaws of AR-style EHR foundation models (cost, noise on rare events, non-promptability) are stated crisply and the proposed fix is intuitive: if the downstream task family has a simple parametric form, just put the task in the input.
+
+The empirical results are solid. Three datasets spanning very different populations and scales, hundreds of randomly drawn evaluation tasks, Wilcoxon signed-rank tests.
+
+Useful internal-validity probes with monotonicity check on time, the readmission composite-query test, the ETHOS robustness check, and especially the adversarial-code experiment are the right experiments to do.
+
+Weakness
+
+The contribution is not clearly stated. The paper includes plenty of claims and supported by a large amount of clue. However, the main takeaway from the paper if unclear. The authors should make clear statement what the main contribution of paper is. Without such statement, the paper sounds more like an experimental report on different modules.
+
+The claims in the paper are not fully supported by the metrics. The central architectural argument is that the AR head captures within-visit code co-occurrence that the focal head structurally cannot model, but Prevalence Pearson is per-code marginal and MLE_Synth is a single easy downstream task (binary mortality with a 32-hidden-dim 1-layer LSTM). A model that produced correct marginal rates with scrambled code combinations would score well on both. A direct co-occurrence metric — pairwise code-pair Pearson, per-visit code-set KL, or visit-level rank correlation — is needed to substantiate the joint-structure claim.
+
+The evaluation is narrowly scoped and several controls are missing, leading some claims were not well-supported. For example, the "regime-dependent design" claim rests on two EHR corpora; a second real high-cardinality EHR dataset (eICU, MIMIC-IV, or SNOMED-coded data) would isolate cardinality from confounders.
+
+Quality: 3: good
+Clarity: 3: good
+Significance: 3: good
+Originality: 2: not good
+Questions:
+Please clarify the main contribution of the paper.
+
+Limitations:
+Yes.
+
+Rating: 3: Borderline reject: Technically solid paper where reasons to reject, e.g., limited evaluation, outweigh reasons to accept, e.g., good evaluation. Please use sparingly.
+Confidence: 4: You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Ethical Concerns: NO or VERY MINOR ethics concerns only
+Paper Formatting Concerns:
+NA.
+
+Code Of Conduct Acknowledgement: Yes
+Responsible Reviewing Acknowledgement: Yes
+Add:
+Official Review of Submission29691 by Reviewer uabk
+Official Reviewby Reviewer uabk26 Jun 2026, 15:56 (modified: 25 Jul 2026, 08:54)Program Chairs, Senior Area Chairs, Area Chairs, Reviewers Submitted, Reviewer uabk, AuthorsRevisions
+Summary:
+The paper performs an empirical study on the latent space of synthetic EHR generators. In particular, the experiments assumes a VAE + latent diffusion/flow matching architecture and studies how the design of decoder / regularization technique on latent space affects the generation quality of synthetic EHR data. The benchmark dataset for synthesis includes MIMIC-III, Synthea-COVID-10k, and eight small-scale time-series datasets.The synthesis quality are evaluated on MLE_Synth (LSTM classifier accuracy trained on synthetic, tested on real), per-code prevalence Pearson correlation for fidelity, and nnaar/MIA for privacy on EHR datasets, with Shape Score (KS-test on derived features) and MLE ratio added for small-scale benchmarks. The paper tested how decoder head choice (single-step focal multi-hot vs. autoregressive multi-hot), latent geometry (per-timestep sequential vs. pooled per-patient), sampler type (diffusion vs. flow matching), and contrastive regularization weight (λ ∈ {0, 1, 5}) independently affect generation quality.
+
+The primary findings are that the AR decoder head dominates all other factors on high-cardinality MIMIC-III, sequential latents substantially outperform pooled latents, flow matching yields a small consistent edge over diffusion, and the contrastive term only helps at boosted weight λ=5, with all effects being much weaker on low-cardinality Synthea. The paper concludes that the optimal design choices for sequential EHR generation are regime-dependent, where the specific architectural bottleneck varies with data properties such as multi-hot vocabulary cardinality, and therefore the field should prioritize elucidating these data-architecture dependencies rather than optimizing for generalized performance across all settings.
+
+Contribution Type: General: Most submissions will fall into this type.
+Strengths And Weaknesses:
+Strengths:
+The ablation methodology is well articulated, and the privacy-aware evaluation metrics/benchmark dataset is comprehensive, diverse and solid.
+The findings are well presented.
+Weaknesses:
+The actual scope is narrower than presented. The paper performed all experiments on one latent space generator, SeqSynTab. However, tabular data synthesis spans a more diverse space of architecture: GAN[1], end-to-end diffusion[2], Transformer-based AR model[3], etc. While some of these are included as baselines, no latent space analysis are performed on those models, reducing the primary contribution to ablation study of one architecture rather than a systematic rule generalizable across structures.
+The guidance provided are weak and the generality appears over claimed. The primary findings are intuitive such as AR > independent prediction for high-cardinality sets. There is no evidence that these choices matter in the same way for another architecture such as GAN-based or end-to-end diffusion generator. The small-scale results (Tables 5-6) actually show that different architectures dominate different datasets (e.g., TabSyn beats SeqSynTab on AWR), which undermines rather than supports the claim of general guidance.
+The findings are unsupported by / connected to deeper theoretical insights.
+[1] Brophy, Eoin, et al. "Generative adversarial networks in time series: A systematic literature review." ACM Computing Surveys 55.10 (2023): 1-31.
+
+[2] Shi, Juntong, et al. "Tabdiff: a mixed-type diffusion model for tabular data generation." International Conference on Learning Representations. Vol. 2025. 2025.
+
+[3] Wang, Zifeng, and Jimeng Sun. "Promptehr: Conditional electronic healthcare records generation with prompt learning." Proceedings of the 2022 conference on empirical methods in natural language processing. 2022.
+
+Quality: 2: not good
+Clarity: 3: good
+Significance: 1: poor
+Originality: 2: not good
+Questions:
+The paper's core claim is to elucide "the design space" of EHR generators, yet GANs, end-to-end diffusion, and autoregressive transformers all operate without a latent space or decoder and are absent from comparison. Was there a principled reason to exclude these paradigms, or were preliminary experiments attempted but not included?
+
+The central finding that an AR head outperforms a single-step independent-prediction head for high-cardinality multi-hot codes follows from the focal head's inability to model code co-occurrence. Given that this limitation is architectural rather than empirical (a conditionally independent sigmoid cannot represent joint structure), how do the author connect this outcome to guide broader modeling practice beyond confirming a known inductive bias?
+
+Limitations:
+Yes
+
+Rating: 2: Reject: For instance, a paper with technical flaws, weak evaluation, inadequate reproducibility and incompletely addressed ethical considerations.
+Confidence: 4: You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Ethical Concerns: NO or VERY MINOR ethics concerns only
+Paper Formatting Concerns:
+No formatting concerns
+
+Code Of Conduct Acknowledgement: Yes
+Responsible Reviewing Acknowledgement: Yes
+Add:
+Official Review of Submission29691 by Reviewer 36gt
+Official Reviewby Reviewer 36gt26 Jun 2026, 01:15 (modified: 25 Jul 2026, 08:54)Program Chairs, Senior Area Chairs, Area Chairs, Reviewers Submitted, Reviewer 36gt, AuthorsRevisions
+Summary:
+The paper is a controlled ablation of a two stage latent generative pipeline (Transformer VAE encoder + latent diffusion / flow matching sampler) for sequential tabular data, focused on EHRs. Holding the encoder, training data, and evaluation harness fixed, it varies three axes - decoder head (single step focal multi hot versus per visit autoregressive), latent geometry (per timestep sequential versus pooled per patient), and sampler (diffusion versus flow matching) - plus an InfoNCE contrastive weight. On MIMIC-III, Synthea COVID 10k, and eight small sequential benchmarks, the finding is the decoder head choice dominates utility and fidelity on high cardinality ICD-9 data, while it is nearly irrelevant when the multi hot vocabulary is small supporting a "regime-dependent design space" thesis ("a good EHR generator is not necessarily a good general sequential-tabular generator").
+
+Contribution Type: General: Most submissions will fall into this type.
+Strengths And Weaknesses:
+Quality - The work holds the encoder, backbone, data, and evaluation fixed while changing one factor at a time, results carry error bars across seeds, and the authors temper their claims against noise. The seed interpolation test is a strong piece of evidence that places the bottleneck after the encoder, and the authors are honest that it does not single out the decoder alone. Two issues remain. The factors are called independent and changed one at a time under an additive assumption, yet the paper reports interactions between them and leaves some combinations untested, so single factor attribution is not fully safe. The focal head baseline shows worrying privacy numbers that suggest it is memorising the training data, so its scores may come from a broken model rather than a fair low anchor, which weakens the central comparison.
+
+Clarity - Good. The framing and the tables are easy to read. Some settings, such as backbone sizes and seed counts, are left under specified.
+
+Significance - The message, that choices tuned for electronic health records do not carry over to general sequential data, is a useful correction, and beating a strong baseline on one task while it collapses on another is convincing. A single dataset family and the borrowed parts limit the reach.
+
+Originality - Lower. Every part is taken from prior work, and the contribution is the controlled comparison itself. This is reasonable for a study of this kind, but readers expecting a new method will find little.
+
+Quality: 3: good
+Clarity: 3: good
+Significance: 3: good
+Originality: 2: not good
+Questions:
+Since you report interactions between factors and leave some combinations untested, can you fill in the key cells or move to a proper factorial analysis? This bears directly on the claim that the decoder choice matters most.
+
+The focal head looks like it is memorising the data. Is its score a fair low anchor or an artifact of a broken model? Please show it is a competently trained baseline.
+
+One baseline was reimplemented with parity not guaranteed, and some labels were added with a heuristic. How sensitive is the comparison to these choices?
+
+The findings rest on one real dataset plus one synthetic source. Can you add a second real source to support the claim?
+
+The claim that one sampler is stronger comes from your own runs only. Does it hold across step budgets and on the small scale data?
+
+Limitations:
+The limitations section covers the privacy utility frontier, surrogate versus validation fidelity metrics, temporal staleness, and consent/lineage. I'd ask only that the additivit -assumption caveat and the focal head degeneracy be promoted from implicit to explicit, since both bear on the headline claim.
+
+Related work the paper must engage (currently missing despite a "scarcity of frameworks" claim):
+
+Zhang et al. (2021), SynTEG: temporal structured EHR synthesis, JAMIA - a core omitted sequential-EHR baseline.
+Lin et al. (2020), Using GANs for Sharing Networked Time Series Data (DoppelGANger), IMC - sequential synthetic-data baseline.
+Yuan & Qiao (2024), Diffusion-TS, ICLR - diffusion for general time series, directly comparable.
+Rombach et al. (2022), High-Resolution Image Synthesis with Latent Diffusion Models, CVPR - the latent-diffusion foundation the title invokes.
+Yu et al. (2025), Representation Alignment for Generation (REPA), ICLR - directly motivates the "generation-friendly latent" argument; and an AR-EHR anchor such as Rasmy et al. (2021), Med-BERT (npj Digital Medicine) given the AR-over-codes head is the centerpiece.
+Rating: 3: Borderline reject: Technically solid paper where reasons to reject, e.g., limited evaluation, outweigh reasons to accept, e.g., good evaluation. Please use sparingly.
+Confidence: 4: You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Ethical Concerns: NO or VERY MINOR ethics concerns only
+Paper Formatting Concerns:
+NA
+
+Code Of Conduct Acknowledgement: Yes
+Responsible Reviewing Acknowledgement: Yes

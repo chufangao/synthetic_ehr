@@ -1,0 +1,1670 @@
+% =============================================================================
+% Annotated bibliography — long-tailed synthetic EHR generation
+% Compiled 2026-05-23 from a parallel multi-agent literature review.
+%
+% Layout
+%   1. EHR-specific generative models   (the direct comparators)
+%   2. Tabular synthetic data           (TabDDPM line — feed-in baselines)
+%   3. Sequential / time-series         (TimeGAN line — sequential baselines)
+%   4. Long-tail generative modeling    (CBDM, OC-LT, gSR, ...)
+%   5. Long-tail recognition + feature-space synthesis
+%   6. Guidance & editing for diffusion (SDEdit, CFG, ILVR, RePaint, ...)
+%   7. RL / preference fine-tuning      (DDPO, DPOK, DRaFT, DPO, ReFL, KTO, IPO)
+%   8. Inference-time steering          (Best-of-N, SMC, TDS, FK, AIS, ReST)
+%   9. Tail-aware decoding for AR LMs
+%   10. Evaluation, privacy, benchmarks
+%
+% Each entry has three % comments after it:
+%   NOVELTY    — what it introduced that nothing prior had
+%   RELEVANCE  — how it bears on long-tailed EHR generation specifically
+%   TAKEAWAYS  — concrete recipes / pitfalls / hyperparameters worth borrowing
+%
+% [HIGH-LEVERAGE] flag = method explicitly lifts tail mass without head harm,
+% i.e. directly applicable to the rare-ICD-code prevalence-matching problem.
+% =============================================================================
+
+
+% =============================================================================
+% 1. EHR-SPECIFIC GENERATIVE MODELS
+% =============================================================================
+
+@inproceedings{choi2017medgan,
+  title={Generating Multi-label Discrete Patient Records using Generative Adversarial Networks},
+  author={Choi, Edward and Biswal, Siddharth and Malin, Bradley and Duke, Jon and Stewart, Walter F. and Sun, Jimeng},
+  booktitle={Proceedings of the 2nd Machine Learning for Healthcare Conference (MLHC)},
+  volume={68},
+  pages={286--305},
+  year={2017},
+  eprint={1703.06490},
+  archivePrefix={arXiv},
+}
+% NOVELTY: First GAN for high-dimensional discrete multi-label patient records; composes an autoencoder with a GAN so the generator outputs binary/count ICD vectors, and introduces minibatch averaging to fight mode collapse.
+% RELEVANCE: Established the aggregated-visit binary-vector representation that almost every later EHR-GAN/VAE paper inherits — and this aggregation is exactly what hurts rare codes because tail dimensions get smoothed out by the AE bottleneck.
+% TAKEAWAYS:
+%   - Minibatch averaging helps but does not save tail modes — dim-wise prob plots visibly underweight rare codes.
+%   - Their "dimension-wise prediction" eval is the precursor to my prevalence-Pearson/R^2 metric.
+%   - AE + GAN composition is hard to train stably; later papers (EMR-WGAN) drop the AE entirely.
+
+@article{baowaly2019medbgan,
+  title={Synthesizing electronic health records using improved generative adversarial networks},
+  author={Baowaly, Mrinal Kanti and Lin, Chia-Ching and Liu, Chao-Lin and Chen, Kuan-Ta},
+  journal={Journal of the American Medical Informatics Association (JAMIA)},
+  volume={26},
+  number={3},
+  pages={228--241},
+  year={2019},
+}
+% NOVELTY: Swaps medGAN's vanilla discriminator loss for a boundary-seeking GAN (medBGAN) and a Wasserstein-GP variant (medWGAN); first solid evidence that loss choice matters more than architecture for discrete EHR.
+% RELEVANCE: medBGAN beats medGAN on dimension-wise probability — i.e. measurably better at hitting low-prevalence codes — first quantitative tail-mode result in the EHR-GAN line.
+% TAKEAWAYS:
+%   - Boundary-seeking loss > WGAN-GP > vanilla GAN for binary code vectors.
+%   - Dim-wise log-prob scatter is the right plot for showing tail behavior; reuse format.
+%   - Evaluated on MIMIC-III and Taiwan NHIRD — cross-dataset transfer story worth borrowing.
+
+@article{torfi2020corgan,
+  title={{CorGAN}: Correlation-Capturing Convolutional Generative Adversarial Networks for Generating Synthetic Healthcare Records},
+  author={Torfi, Amirsina and Fox, Edward A.},
+  journal={Proceedings of the International FLAIRS Conference},
+  year={2020},
+  eprint={2001.09346},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Replaces fully-connected gen/disc with a 1D convolutional generator + convolutional autoencoder, motivated by the idea that adjacent ICD codes are correlated and locality helps capture co-occurrence.
+% RELEVANCE: 1D conv only helps if codes are ordered by some semantic structure; for true ICD long-tail this is a weak prior, but the paper still reports improved dim-wise correlation, so the inductive bias buys some tail coverage.
+% TAKEAWAYS:
+%   - Worth comparing against on dim-wise correlation, NOT per-code prevalence.
+%   - Their code ordering (alphabetical) is arbitrary — could be reordered by ICD hierarchy for a stronger baseline.
+%   - Integrated into the Yan2022 benchmark.
+
+@article{zhang2021synteg,
+  title={{SynTEG}: a framework for temporal structured electronic health data simulation},
+  author={Zhang, Ziqi and Yan, Chao and Lasko, Thomas A. and Sun, Jimeng and Malin, Bradley A.},
+  journal={Journal of the American Medical Informatics Association (JAMIA)},
+  volume={28},
+  number={3},
+  pages={596--604},
+  year={2021},
+}
+% NOVELTY: First "two-stage" temporal EHR generator — Transformer encoder produces a per-visit latent trajectory, then a Wasserstein-GP GAN decodes each latent into a multi-hot code vector. Decouples visit dynamics from code emission.
+% RELEVANCE: Transformer captures long-range temporal context, improving the marginal of rare codes that only fire late in a patient's trajectory; trained on 500k VUMC patients so tail coverage is real.
+% TAKEAWAYS:
+%   - Decoupled "trajectory + emission" template — replace the GAN emission with diffusion or AR.
+%   - Explicit temporal Pearson of code prevalence across visits — complement to my prevalence-RMSE.
+%   - Privacy: report membership-inference resilience, not just NNAA.
+
+@inproceedings{biswal2021eva,
+  title={{EVA}: Generating Longitudinal Electronic Health Records Using Conditional Variational Autoencoders},
+  author={Biswal, Siddharth and Ghosh, Soumya and Duke, Jon and Malin, Bradley and Stewart, Walter and Xiao, Cao and Sun, Jimeng},
+  booktitle={Proceedings of the 6th Machine Learning for Healthcare Conference (MLHC)},
+  volume={149},
+  pages={260--282},
+  year={2021},
+  eprint={2012.10020},
+  archivePrefix={arXiv},
+}
+% NOVELTY: First sequence-aware VAE for EHR — encodes a *sequence of visits* (not a flat patient vector) into a latent, with conditioning on demographics/labels for controllable generation.
+% RELEVANCE: VAEs have a well-known mode-covering / over-smoothing failure that wrecks rare codes; EVA partially mitigates with per-visit latents but its own tables show low-prevalence codes are under-generated.
+% TAKEAWAYS:
+%   - Conditional latent on EXPIRE_FLAG / demographics directly applicable to my MIMIC setup.
+%   - Use as the strong VAE baseline; expect it to lose to AR / diffusion on tail metrics.
+%   - "Type-token ratio" diversity metric is a cheap proxy for tail collapse — adopt it.
+
+@inproceedings{wang2022promptehr,
+  title={{PromptEHR}: Conditional Electronic Healthcare Records Generation with Prompt Learning},
+  author={Wang, Zifeng and Sun, Jimeng},
+  booktitle={Proceedings of EMNLP 2022},
+  pages={2873--2885},
+  year={2022},
+  eprint={2211.01761},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Recasts EHR generation as text-to-text with a BART-style seq2seq LM, using prompts for numerical/categorical demographic conditioning and supporting both forward generation and event imputation.
+% RELEVANCE: ** Direct rare-code comparator ** — LM-perplexity eval treats every code equally including rare ones; published evals show PromptEHR has the best relative-difference metric for rare-disease modeling among EHR baselines. lpl/mpl drop 53.1% / 45.3%.
+% TAKEAWAYS:
+%   - Pretrained MIMIC-III model released — warm-start for my pipeline.
+%   - Prompt conditioning on EXPIRE_FLAG is a one-line change.
+%   - Doesn't break out tail-bucket perplexity — I should add this to my eval.
+
+@article{theodorou2023halo,
+  title={Synthesize high-dimensional longitudinal electronic health records via hierarchical autoregressive language model},
+  author={Theodorou, Brandon and Xiao, Cao and Sun, Jimeng},
+  journal={Nature Communications},
+  volume={14},
+  pages={5305},
+  year={2023},
+}
+% NOVELTY: Hierarchical AR model that factorizes p(patient) = prod_visit p(visit | history) * prod_code p(code | visit_context); the two-level decoder lets it generate >1M-dim binary sequences without aggregation or vocab pruning.
+% RELEVANCE: ** THE central paper for rare-code generation. ** HALO explicitly refuses to aggregate or drop rare codes, claims R^2 > 0.9 on code probabilities at d > 10,000 ICD codes, and AUROC within 0.005 of real-data training.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Two-level (visit-level + code-level) factorization is the right inductive bias for sparse multi-hot visits — consider stealing.
+%   - "Co-occurrence probability" eval at d > 10^6 pair dimensions — direct precursor to my pairwise-prevalence eval.
+%   - Borrow their per-frequency-bucket R^2 plot format.
+
+@article{pang2024cehrgpt,
+  title={{CEHR-GPT}: Generating Electronic Health Records with Chronological Patient Timelines},
+  author={Pang, Chao and Jiang, Xinzhuo and Pavinkurve, Nishanth Parameshwar and Kalluri, Krishna S. and Minto, Elise L. and Patterson, Jason and Zhang, Linying and Hripcsak, George and G\"{u}rsoy, Gamze and Elhadad, No\'{e}mie and Natarajan, Karthik},
+  journal={arXiv preprint},
+  eprint={2402.04400},
+  year={2024},
+}
+% NOVELTY: First GPT for OMOP-format EHR with *explicit time tokens* — tokenizes inter-visit gaps so generation produces a chronologically consistent timeline rather than a bag of visits.
+% RELEVANCE: Tokenized vocabulary uses raw OMOP concept IDs (no aggregation), so the tail of ICD/SNOMED is preserved through the token embedding table; analysis includes prevalence of rare conditions in generated cohorts.
+% TAKEAWAYS:
+%   - "Artificial time tokens" (ATT) trick is general — use for visit-gap modeling.
+%   - "Synthetic cohort plausibility" eval (generating disease-cohort-conditioned samples and checking real-cohort overlap) is a clever utility metric.
+
+@article{kraljevic2024foresight,
+  title={Foresight---a generative pretrained transformer for modelling of patient timelines using electronic health records: a retrospective modelling study},
+  author={Kraljevic, Zeljko and Bean, Daniel and Shek, Anthony and Bendayan, Rebecca and Hemingway, Harry and Yeung, Joshua Au and Deng, Alexander and Baston, Alfred and Ross, Jack and Idowu, Esther and Teo, James T. and Dobson, Richard J. B.},
+  journal={The Lancet Digital Health},
+  volume={6},
+  number={4},
+  pages={e281--e290},
+  year={2024},
+}
+% NOVELTY: GPT-2-style causal LM over SNOMED/biomedical concepts (not words), trained on three real hospital systems (KCH, UCLH, MIMIC-III); first EHR LM evaluated by clinicians for forecast plausibility.
+% RELEVANCE: Concept-level vocabulary preserves the full tail of medical concepts; reports precision-at-10 metrics that are naturally rank-aware and don't hide tail failures the way ROC does.
+% TAKEAWAYS:
+%   - Clinician evaluation (5-rater Likert) is a useful complement to numeric tail metrics.
+%   - External NHS validation — LM-style EHR generation scales beyond MIMIC.
+%   - Precision-at-k at multiple k is a tail-friendly utility metric.
+
+@inproceedings{poulain2024synehrgy,
+  title={{SynEHRgy}: Synthesizing Mixed-Type Structured Electronic Health Records using Decoder-Only Transformers},
+  author={Poulain, Raphael and Tarek, Mehak Gupta and Beheshti, Rahmatollah},
+  booktitle={GenAI for Health Workshop, NeurIPS 2024},
+  year={2024},
+  eprint={2411.13428},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Tokenization scheme that makes mixed-type (ICD + irregular numeric time series + covariates) EHR ingestible by a vanilla decoder-only Transformer; numeric values bucketized with a tailored scheme.
+% RELEVANCE: Tokenization keeps all ICD codes as distinct tokens so tail codes don't collapse; benchmarked against HALO on MIMIC.
+% TAKEAWAYS:
+%   - Numeric-tokenization recipe is reusable if I add labs/vitals later.
+%   - Reports fidelity-utility-privacy three-way tradeoff against HALO; HALO wins on fidelity, SynEHRgy wins on mixed-type utility.
+
+@article{yuan2023ehrdiff,
+  title={{EHRDiff}: Exploring Realistic EHR Synthesis with Diffusion Models},
+  author={Yuan, Hongyi and Zhou, Songchi and Yu, Sheng},
+  journal={arXiv preprint},
+  eprint={2303.05656},
+  year={2023},
+}
+% NOVELTY: First published continuous-diffusion model for tabular EHR — DDPM on real-valued embeddings of binary code vectors; SOTA fidelity-vs-privacy tradeoff vs. medGAN/CorGAN/EMR-WGAN.
+% RELEVANCE: Open-source baseline that everyone benchmarks against; binarization at the end is where rare codes get lost — useful failure mode to study.
+% TAKEAWAYS:
+%   - Open code at github.com/sczzz3/ehrdiff — drop-in MIMIC baseline.
+%   - Demonstrates diffusion > GAN even for binary EHR when you embed first.
+
+@inproceedings{naseer2023scoehr,
+  title={{ScoEHR}: Generating Synthetic Electronic Health Records using Continuous-time Diffusion Models},
+  author={Naseer, Ahmed Ammar and Walker, Benjamin and Landon, Christopher and Ambrosy, Andrew and Fudim, Marat and Wysham, Nicholas and Toro, Botros and Swaminathan, Sumanth and Lyons, Terry},
+  booktitle={Proceedings of the 8th Machine Learning for Healthcare Conference (MLHC)},
+  volume={219},
+  year={2023},
+}
+% NOVELTY: Combines a pretrained AE with a continuous-time score-based SDE diffusion in the latent space — first SDE-based (not DDPM) EHR generator.
+% RELEVANCE: Latent-space diffusion sidesteps the discrete-code problem but reintroduces the medGAN-style AE bottleneck; reported best results on Yale NHHS ED data which is heavy-tailed.
+% TAKEAWAYS:
+%   - SDE formulation gives more flexible sampling (controllable noise schedule) than DDPM.
+%   - AE -> score model -> AE pipeline is a useful template for continuous diffusion on binary data.
+%   - Clinical Turing test is a reproducible eval.
+
+@article{he2023meddiff,
+  title={{MedDiff}: Generating Electronic Health Records using Accelerated Denoising Diffusion Model},
+  author={He, Huan and Zhao, Shifan and Xi, Yuanzhe and Ho, Joyce C.},
+  journal={arXiv preprint},
+  eprint={2302.04355},
+  year={2023},
+}
+% NOVELTY: Accelerated DDIM-style sampler for EHR diffusion + a classifier-guided variant for label-conditional generation; one of the earliest EHR DDPMs (pre-EHRDiff).
+% RELEVANCE: Conditional generation (condition on a target outcome) is directly applicable to generating EXPIRE_FLAG-conditional cohorts; rare-condition cohorts can be over-sampled this way.
+% TAKEAWAYS:
+%   - DDIM acceleration cuts sampling cost ~10x.
+%   - Classifier-free guidance trades fidelity for label-purity — boost rare-label samples.
+%   - Limited to binary-vector representation (no temporal dynamics).
+
+@article{ceritli2024guideddiscrete,
+  title={Guided Discrete Diffusion for Electronic Health Record Generation},
+  author={Ceritli, Taha and Ghosheh, Ghadeer O. and Chauhan, Vinod Kumar and Zhu, Tingting and Creagh, Andrew P. and Clifton, David A.},
+  journal={arXiv preprint},
+  eprint={2404.12314},
+  year={2024},
+}
+% NOVELTY: Discrete D3PM (absorbing-state) diffusion on the raw multi-hot code vocabulary — no AE bottleneck — plus classifier-guided sampling for condition-controlled generation.
+% RELEVANCE: ** One of the very few EHR papers that EXPLICITLY claims and evaluates improvement on rare-condition generation **; SOTA fidelity/utility while reducing MIA vulnerability vs. EHRDiff/HALO/medGAN.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Discrete diffusion natively in code space is the right move for ICD; no rounding artifact.
+%   - Guided sampling enables data-augmentation use case (oversample rare cohorts).
+%   - Per-code-rarity stratified eval is the format I want to copy.
+
+@inproceedings{he2024flexgen,
+  title={A Flexible Generative Model for Heterogeneous Tabular {EHR} with Missing Modality},
+  author={He, Huan and Zhao, Shifan and Xi, Yuanzhe and Ho, Joyce C.},
+  booktitle={Proceedings of the International Conference on Learning Representations (ICLR)},
+  year={2024},
+}
+% NOVELTY: Diffusion model for heterogeneous EHR where any subset of (static demographics, time-series labs, codes) may be missing per patient; joint latent + modality-aware diffusion handles the missing-modality case.
+% RELEVANCE: Missing-modality handling matters because rare codes correlate with patients who also have unusual lab/measurement patterns — single-modality models miss the structure.
+% TAKEAWAYS:
+%   - Modality-aware masking during training is a generally useful trick.
+%   - ICLR 2024 venue; current strongest cross-modality EHR diffusion baseline.
+
+@inproceedings{wang2024igamt,
+  title={{IGAMT}: Privacy-Preserving Electronic Health Record Synthesization with Heterogeneity and Irregularity},
+  author={Wang, Wenjie and Wang, Pengfei and Chen, Jian and Liu, Xiaoqian and Xiong, Li},
+  booktitle={Proceedings of the 38th AAAI Conference on Artificial Intelligence},
+  year={2024},
+}
+% NOVELTY: Imitative-GAN-Mixed-embedding-Transformer that handles irregular time stamps and missing values, with a novel "Imitator" sub-network that absorbs DP noise so the main generator stays expressive under differential privacy.
+% RELEVANCE: Recipe for DP-guaranteed EHR generation without the usual catastrophic loss of tail-code quality; explicit DP-utility tradeoff reported.
+% TAKEAWAYS:
+%   - Imitator architecture is the most novel DP-GAN trick since DPSGD itself.
+%   - DP-eps=10 setting still preserves downstream AUC within ~2%.
+
+@article{yoon2023ehrsafe,
+  title={{EHR-Safe}: generating high-fidelity and privacy-preserving synthetic electronic health records},
+  author={Yoon, Jinsung and Mizrahi, Michel and Ghalaty, Nahid Farhady and Jarvinen, Tomas and Ravi, Ashwin S. and Brune, Peter and Kong, Fanyu and Anderson, Dave and Lee, George and Meir, Arie and others},
+  journal={npj Digital Medicine},
+  volume={6},
+  number={1},
+  pages={141},
+  year={2023}
+}
+% NOVELTY: Two-stage sequential encoder-decoder + GAN with explicit handling of heterogeneity, sparsity, rare/dominant value mixtures, and variable sequence lengths.
+% RELEVANCE: ** Direct rare-case-modeling comparator ** — stated objective is rare-case modeling via feature mapping and stochastic normalization that re-shape distributions before the GAN sees them.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Stochastic normalization (jitter + rank transform) as a pre-encoder for highly skewed columns/codes.
+%   - Encoder-decoder maps to a regularized latent before adversarial training — stabilizes GAN on sparse codes.
+
+@article{zhou2025hisgt,
+  title={Generating Clinically Realistic {EHR} Data via a Hierarchy- and Semantics-Guided Transformer},
+  author={Zhou, Guanglin and Liu, Sheng and Tian, Yusheng and Su, Jing and Wang, Hao and Yuan, Ye},
+  journal={arXiv preprint},
+  eprint={2502.20719},
+  year={2025},
+}
+% NOVELTY: Augments a Transformer EHR generator with (a) an ICD hierarchy graph encoded by a GNN and (b) ClinicalBERT semantic embeddings; generator conditions on both, so rare codes inherit signal from frequent siblings/parents.
+% RELEVANCE: ** EXPLICITLY addresses the rare-ICD-code problem head-on ** — argues prior methods "mitigate by aggregating or removing rare codes" and proposes hierarchical embeddings as the fix. Closest paper to my exact problem statement.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - ICD-tree GNN embedding is a free win for tail codes — borrow directly.
+%   - Structural prior (tree) + semantic prior (ClinicalBERT) — both help independently.
+%   - Code at github.com/jameszhou-gl/HiSGT; benchmarks on MIMIC-III and MIMIC-IV.
+
+
+% =============================================================================
+% 2. TABULAR SYNTHETIC DATA (baselines / inspiration)
+% =============================================================================
+
+@inproceedings{kotelnikov2023tabddpm,
+  title={{TabDDPM}: Modelling Tabular Data with Diffusion Models},
+  author={Kotelnikov, Akim and Baranchuk, Dmitry and Rubachev, Ivan and Babenko, Artem},
+  booktitle={Proceedings of the 40th International Conference on Machine Learning (ICML)},
+  pages={17564--17579},
+  year={2023},
+  eprint={2209.15421},
+  archivePrefix={arXiv},
+}
+% NOVELTY: First clean port of DDPM to heterogeneous tabular data — Gaussian diffusion on standardized numerics, independent multinomial diffusion on each categorical column.
+% RELEVANCE: Treats categoricals one-hot per column, scaling linearly with cardinality; for 10k+ ICD codes the one-hot+softmax head becomes the bottleneck and rare codes get crushed by class priors. No explicit rare-code coverage objective.
+% TAKEAWAYS:
+%   - Steal: per-column multinomial diffusion is a clean drop-in for categorical heads.
+%   - Weakness: F1/AUC on minority classes degrades sharply; no temperature/prevalence weighting.
+%   - Default 1000 timesteps, MLP backbone, Adam 1e-3, batch 4096.
+
+@inproceedings{zhang2024tabsyn,
+  title={Mixed-Type Tabular Data Synthesis with Score-based Diffusion in Latent Space},
+  author={Zhang, Hengrui and Zhang, Jiani and Srinivasan, Balasubramaniam and Shen, Zhengyuan and Qin, Xiao and Faloutsos, Christos and Rangwala, Huzefa and Karypis, George},
+  booktitle={International Conference on Learning Representations (ICLR), Oral},
+  year={2024},
+  eprint={2310.09656},
+  archivePrefix={arXiv},
+}
+% NOVELTY: VAE encodes all columns (numeric + categorical) into a shared continuous latent, then score-based diffusion runs purely in that latent — uniform noise schedule, fewer reverse steps.
+% RELEVANCE: ** Direct rare-category comparator ** — column-wise distribution error + pair-wise correlation error reported; column-token Transformer encoder scales to thousands of categories per column without one-hot blow-up. Latent collapse mode under extreme rarity is the failure mode to probe.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Steal: column-token Transformer encoder + Gaussian latent diffusion — exactly the recipe for ICD codes as a categorical column with K=10k.
+%   - Weakness: rare codes share latent capacity with frequent ones and get smoothed unless VAE loss is reweighted.
+%   - 86% / 67% error reduction over baselines on column distribution / pair correlation.
+
+@inproceedings{lee2023codi,
+  title={{CoDi}: Co-evolving Contrastive Diffusion Models for Mixed-type Tabular Synthesis},
+  author={Lee, Chaejeong and Kim, Jayoung and Park, Noseong},
+  booktitle={Proceedings of the 40th International Conference on Machine Learning (ICML)},
+  year={2023}
+}
+% NOVELTY: Two co-trained diffusion processes (continuous Gaussian + discrete multinomial) that condition on each other and are tied with a contrastive loss + negative sampling.
+% RELEVANCE: Avoids forcing categoricals into a continuous embedding — keeps native discrete diffusion. Contrastive term helps minority-class joint structure but per-column independence in the discrete head still hurts at ICD scale.
+% TAKEAWAYS:
+%   - Steal: contrastive coupling between numeric and categorical branches as a regularizer.
+%   - Weakness: max cardinality tested ~few hundred — untested at 10k codes.
+
+@inproceedings{shi2024tabdiff,
+  title={{TabDiff}: a Mixed-type Diffusion Model for Tabular Data Generation},
+  author={Shi, Juntong and Xu, Minkai and Hua, Harper and Zhang, Hengrui and Ermon, Stefano and Leskovec, Jure},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2024}
+}
+% NOVELTY: Single joint continuous-time diffusion over numeric+categorical with feature-wise learnable noise schedules; Transformer backbone; mixed-type stochastic sampler corrects accumulated decoding error.
+% RELEVANCE: ** Per-feature noise schedule directly addresses the disparity between rare-frequency columns and dense ones ** — most relevant lever for ICD prevalence. Up to 22.5% improvement on pair-wise column correlation over SOTA.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Steal: learnable per-feature noise schedule sigma_i(t) — promote to per-code in the ICD setting.
+%   - Steal: classifier-free guidance for conditional imputation (useful for label-conditioned EHR).
+%   - Weakness: still evaluated on UCI-scale categoricals; transformer cost O(d^2) over columns.
+
+@inproceedings{mueller2025cdtd,
+  title={Continuous Diffusion for Mixed-Type Tabular Data},
+  author={Mueller, Markus and Gruber, Kathrin and Fok, Dennis},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2025}
+}
+% NOVELTY: Embeds categoricals into a continuous space and uses score interpolation so a single continuous noise process serves both data types; adaptive feature/type-specific noise schedules.
+% RELEVANCE: Avoids the multinomial-head bottleneck entirely; type-specific noise schedule plus loss calibration mitigate the failure mode where common categories dominate gradient signal — a likely win for rare ICD codes.
+% TAKEAWAYS:
+%   - Steal: score-interpolation trick to put categoricals in a continuous score-matching loss.
+%   - Model-specific loss calibration + initialization is non-trivial — replicate via the cdtd repo.
+
+@inproceedings{jolicoeurmartineau2024forestflow,
+  title={Generating and Imputing Tabular Data via Diffusion and Flow-based Gradient-Boosted Trees},
+  author={Jolicoeur-Martineau, Alexia and Fatras, Kilian and Kachman, Tal},
+  booktitle={Proceedings of the 27th International Conference on Artificial Intelligence and Statistics (AISTATS)},
+  year={2024}
+}
+% NOVELTY: Replaces the diffusion NN with XGBoost regressors per noise level — Forest-Flow / Forest-Diffusion; CPU-trainable, no GPU.
+% RELEVANCE: Strong sanity-check baseline on 27 small-to-medium datasets; per-noise-level XGBoost stack does NOT scale to 10k-dim ICD vectors.
+% TAKEAWAYS:
+%   - Steal: useful non-neural baseline because it is fast and reliable.
+%   - Weakness: poor scaling to extreme cardinality; trees train one per output dim.
+
+@inproceedings{xu2019ctgan,
+  title={Modeling Tabular Data using Conditional {GAN}},
+  author={Xu, Lei and Skoularidou, Maria and Cuesta-Infante, Alfredo and Veeramachaneni, Kalyan},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2019}
+}
+% NOVELTY: Mode-specific normalization (GMM per continuous column) + conditional generator with training-by-sampling that forces minority categories to be sampled proportional to log-frequency. TVAE is the VAE counterpart in the same paper.
+% RELEVANCE: ** Direct rare-category comparator ** — training-by-sampling is the canonical trick for imbalanced categorical columns; conditional vector explicitly upweights rare categories during training. Still treats each column independently for conditioning.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Steal: training-by-sampling with log-frequency weights — strong cheap baseline for rare-code coverage.
+%   - Weakness: conditional vector is one-hot per column — does not extend to multi-categorical ICD bags as-is.
+%   - PacGAN (pac=10) discriminator helps mode collapse.
+
+@article{zhao2023ctabganplus,
+  title={{CTAB-GAN+}: enhancing tabular data synthesis},
+  author={Zhao, Zilong and Kunar, Aditya and Birke, Robert and Van der Scheer, Hjalmar and Chen, Lydia Y.},
+  journal={Frontiers in Big Data},
+  volume={6},
+  year={2023},
+  doi={10.3389/fdata.2023.1296508}
+}
+% NOVELTY: Extends CTAB-GAN with Wasserstein-GP loss, downstream classification/regression losses, mixed continuous-categorical encoder, and DP-SGD option.
+% RELEVANCE: Explicit "long-tail" continuous encoding + a conditional vector reworked to counter mode collapse on both imbalanced categoricals and skewed continuous variables. Stated rare-event objective.
+% TAKEAWAYS:
+%   - Steal: downstream-task auxiliary loss as a coverage regularizer.
+%   - Weakness: large softmax over categories — does not scale past a few hundred categories per column.
+
+@inproceedings{liu2023goggle,
+  title={{GOGGLE}: Generative Modelling for Tabular Data by Learning Relational Structure},
+  author={Liu, Tennison and Qian, Zhaozhi and Berrevoets, Jeroen and van der Schaar, Mihaela},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2023}
+}
+% NOVELTY: VAE whose encoder/decoder are GNNs over a learned adjacency matrix between columns; explicit relational sparsity prior.
+% RELEVANCE: For EHR, the inter-code dependency graph is sparse and meaningful (co-morbidity structure) — exactly the inductive bias GOGGLE adds. Not designed for K=10k categoricals.
+% TAKEAWAYS:
+%   - Steal: learnable adjacency as a regularizer when downstream care about co-occurrence.
+%   - Weakness: encoder fully-connected to columns — does not scale to thousands of nodes.
+
+@inproceedings{borisov2023great,
+  title={Language Models are Realistic Tabular Data Generators},
+  author={Borisov, Vadim and Se{\ss}ler, Kathrin and Leemann, Tobias and Pawelczyk, Martin and Kasneci, Gjergji},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2023}
+}
+% NOVELTY: Serialize each row as "col=val, col=val, ..." sentence and fine-tune a pretrained GPT-2; sampling is conditional by simply prompting with any subset of columns.
+% RELEVANCE: ** Extremely promising for ICD ** — codes are *already* tokens; an LLM tokenizer can absorb 10k-cardinality categoricals as discrete vocab tokens with zero one-hot overhead. Long-tail behavior follows whatever the LM's repetition penalty / temperature schedule looks like.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Steal: text serialization + arbitrary-feature conditional sampling.
+%   - Weakness: column-order sensitivity; quality drops on numerics without value binning.
+%   - Shuffles column order each epoch to mitigate ordering bias.
+
+@inproceedings{watson2023arf,
+  title={Adversarial Random Forests for Density Estimation and Generative Modeling},
+  author={Watson, David S. and Blesch, Kristin and Kapar, Jan and Wright, Marvin N.},
+  booktitle={Proceedings of the 26th International Conference on Artificial Intelligence and Statistics (AISTATS)},
+  pages={5357--5375},
+  year={2023}
+}
+% NOVELTY: Unsupervised random forests trained in alternating "generate-then-discriminate" rounds; leaves model local densities that can be sampled and conditioned.
+% RELEVANCE: Non-neural, two OOM faster than deep baselines on small/medium tabular data; competitive on mixed types. For high-cardinality ICD, suffers from the per-leaf density estimation problem all tree methods have.
+% TAKEAWAYS:
+%   - Steal: fast CPU-only baseline that often beats neural methods on small UCI-style datasets.
+%   - Weakness: density per leaf assumes feature independence — bad for code co-occurrence.
+
+@inproceedings{kim2023stasy,
+  title={{STaSy}: Score-based Tabular data Synthesis},
+  author={Kim, Jayoung and Lee, Chaejeong and Park, Noseong},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2023}
+}
+% NOVELTY: Score-based SDE generative model for tabular data with self-paced learning + fine-tuning to stabilize denoising score matching; ICLR 2023 notable-top-25%.
+% RELEVANCE: Score-SDE framework natively supports continuous + one-hot, but one-hot at ICD scale is the bottleneck. Self-paced curriculum could be repurposed to prioritize rare-code samples.
+% TAKEAWAYS:
+%   - Steal: self-paced learning schedule for difficult / rare samples.
+%   - 7 baselines, 15 datasets — reasonable comparator set.
+
+
+% =============================================================================
+% 3. SEQUENTIAL / TIME-SERIES GENERATION (TimeGAN line)
+% =============================================================================
+
+@inproceedings{yoon2019timegan,
+  title={Time-series Generative Adversarial Networks},
+  author={Yoon, Jinsung and Jarrett, Daniel and van der Schaar, Mihaela},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2019}
+}
+% NOVELTY: Joint embedding + adversarial + stepwise-supervised loss — learns an embedding space regularized to match real one-step transitions in that space.
+% RELEVANCE: Designed for continuous multivariate sequences; discrete code sequences require an embedding layer + AR token head, which the released codebase doesn't cleanly support. Long sequences (>100 visits) tend to collapse.
+% TAKEAWAYS:
+%   - Steal: stepwise-supervised auxiliary loss is a useful regularizer for any sequential generator.
+%   - Weakness: not natively discrete; poor sequence-length scaling.
+
+@inproceedings{rasul2021timegrad,
+  title={Autoregressive Denoising Diffusion Models for Multivariate Probabilistic Time Series Forecasting},
+  author={Rasul, Kashif and Seward, Calvin and Schuster, Ingmar and Vollgraf, Roland},
+  booktitle={Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  pages={8857--8868},
+  year={2021}
+}
+% NOVELTY: At each time step the conditional distribution is modeled by a DDPM conditioned on the RNN hidden state; first principled diffusion-for-forecasting model.
+% RELEVANCE: Establishes the AR-diffusion template that EHR-Visit-DDPM-style models inherit. Continuous-only; needs categorical extension for ICD.
+% TAKEAWAYS:
+%   - Steal: RNN-conditioned per-step diffusion is the cleanest recipe for visit-conditioned code generation.
+%   - 100 diffusion steps per timestep — slow at inference.
+
+@inproceedings{tashiro2021csdi,
+  title={{CSDI}: Conditional Score-based Diffusion Models for Probabilistic Time Series Imputation},
+  author={Tashiro, Yusuke and Song, Jiaming and Song, Yang and Ermon, Stefano},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2021}
+}
+% NOVELTY: 2D attention (time x feature) Transformer trained with self-supervised conditional masking; explicitly handles missingness as a first-class concept.
+% RELEVANCE: Most direct sequential-diffusion baseline for irregular-visit EHR; healthcare benchmarks already in the paper (PhysioNet). Categorical handling via Gaussian-on-one-hot is the weak link.
+% TAKEAWAYS:
+%   - Steal: feature/time dual attention block — clean template for "subject x visit x code" tensors.
+%   - Weakness: O(T^2 * F^2) attention is heavy at long visit counts.
+
+@article{alcaraz2023sssd,
+  title={Diffusion-based Time Series Imputation and Forecasting with Structured State Space Models},
+  author={Alcaraz, Juan Miguel Lopez and Strodthoff, Nils},
+  journal={Transactions on Machine Learning Research (TMLR)},
+  year={2023}
+}
+% NOVELTY: Swap CSDI's Transformer backbone for structured state space (S4) layers — linear-time long-range dependency modeling inside a conditional diffusion.
+% RELEVANCE: Works in blackout-missingness regimes where CSDI breaks; appropriate for long EHR trajectories with sparse visits.
+% TAKEAWAYS:
+%   - Steal: S4 backbone — drop-in replacement when sequences exceed a few hundred steps.
+%   - Handles regular grids; irregular visit times need preprocessing.
+
+@inproceedings{yuan2024diffusionts,
+  title={{Diffusion-TS}: Interpretable Diffusion for General Time Series Generation},
+  author={Yuan, Xinyu and Qiao, Yan},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2024}
+}
+% NOVELTY: Encoder-decoder Transformer with disentangled trend/seasonality decoding heads + Fourier-domain reconstruction loss; trains to predict the clean sample (x_0) at every step rather than the noise.
+% RELEVANCE: Continuous time-series only; the disentanglement story doesn't directly map to discrete codes, but the x_0-prediction parameterization is a known trick that improves sample quality and is portable.
+% TAKEAWAYS:
+%   - Steal: x_0 prediction + Fourier loss combo.
+%   - Weakness: assumes regular sampling and continuous values.
+
+@inproceedings{alaa2021fourierflows,
+  title={Generative Time-series Modeling with Fourier Flows},
+  author={Alaa, Ahmed and Chan, Alex James and van der Schaar, Mihaela},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2021}
+}
+% NOVELTY: Normalizing flow that operates in the frequency (DFT) domain — spectral filter is the bijector, O(T log T) inference via FFT.
+% RELEVANCE: Explicit likelihood model means tractable density evaluation; only handles continuous variable-length sequences. Privacy story (no memorization) is a plus for EHR but irrelevant to coverage.
+% TAKEAWAYS:
+%   - Steal: spectral filtering as a flow layer — could be a fast pre-noise model in a two-stage EHR pipeline.
+%   - Weakness: not discrete-friendly.
+
+@inproceedings{lin2020doppelganger,
+  title={Using {GAN}s for Sharing Networked Time Series Data: Challenges, Initial Promise, and Open Questions},
+  author={Lin, Zinan and Jain, Alankar and Wang, Chen and Fanti, Giulia and Sekar, Vyas},
+  booktitle={Proceedings of the ACM Internet Measurement Conference (IMC)},
+  pages={464--483},
+  year={2020}
+}
+% NOVELTY: Decouples metadata (static attributes) and time-series via two separate generators; auto-normalization handles per-trajectory scaling; mitigates mode collapse on long sequences.
+% RELEVANCE: Handles continuous AND discrete features per time step natively — closest in spirit to "static demographics + sequential codes" EHR setting. Up to 43% fidelity improvement over baselines.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Steal: static-vs-temporal generator split is exactly the right abstraction for (subject_id-level demographics) + (visit-level codes).
+%   - Discrete handling at modest cardinality (~tens) — untested at ICD scale.
+
+
+% =============================================================================
+% 4. LONG-TAIL GENERATIVE MODELING
+% =============================================================================
+
+@inproceedings{qin2023cbdm,
+  title={Class-Balancing Diffusion Models},
+  author={Qin, Yiming and Zheng, Huangjie and Yao, Jiangchao and Zhou, Mingyuan and Zhang, Ya},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={18434--18443},
+  year={2023}
+}
+% NOVELTY: Adds an MSE-form regularizer that ties together conditional scores across classes, implicitly forcing a balanced prior at every denoising step.
+% RELEVANCE: For ICD-code-conditioned EHR diffusion, the regularizer transfers information from common codes (E11, I10) to rare codes (e.g., orphan diseases) without retraining a separate tail model.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - FID gains on CIFAR100-LT without hurting head FID.
+%   - Single hyperparameter t controls the head-tail trade-off.
+%   - The baseline that *every* later long-tail diffusion paper compares against.
+
+@inproceedings{zhang2024oclt,
+  title={Long-Tailed Diffusion Models with Oriented Calibration},
+  author={Zhang, Tianjiao and Zheng, Huangjie and Yao, Jiangchao and Wang, Xiangfeng and Zhou, Mingyuan and Zhang, Ya and Wang, Yanfeng},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2024}
+}
+% NOVELTY: Bayesian-weighted denoising score-matching that explicitly transfers head-class score information into tail-class denoising via a gated T2H (tail-to-head) augmentation and batch re-sampling.
+% RELEVANCE: ** The gating mechanism is exactly the structure for EHR ** — lets a rare code "borrow" denoising direction from a clinically related common code without merging the conditional distributions.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - >1.0 FID improvement over CBDM on CIFAR100-LT.
+%   - "Oriented" = score transfer is directional; gating prevents leakage when head/tail semantics are dissimilar.
+%   - Requires class-relationship structure to set the gate; for EHR seed this with ICD hierarchy or code co-occurrence.
+
+@inproceedings{shao2024diffult,
+  title={{DiffuLT}: Diffusion for Long-tail Recognition Without External Knowledge},
+  author={Shao, Jie and Zhu, Ke and Zhang, Hanxiao and Wu, Jianxin},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2024}
+}
+% NOVELTY: Trains a diffusion model *from scratch* on a long-tailed set then uses it to synthesize a balanced proxy dataset for downstream recognition — no pretrained or external data needed.
+% RELEVANCE: Mirrors the EHR setting where there is no external "balanced" pretraining corpus to fall back on; the synthesized proxy is exactly what you need to fix a downstream rare-disease classifier.
+% TAKEAWAYS:
+%   - Self-contained pipeline: LT-train DM -> filter -> resample.
+%   - Empirical SOTA on CIFAR-LT and ImageNet-LT.
+%   - Quality of tail synthesis is bounded by raw tail samples; the filtering step is critical to avoid amplifying noise.
+
+@article{lyu2025coral,
+  title={{CORAL}: Disentangling Latent Representations in Long-Tailed Diffusion},
+  author={Lyu, Jiawei and others},
+  journal={arXiv preprint arXiv:2506.15933},
+  year={2025}
+}
+% NOVELTY: Identifies that U-Net bottleneck latents for tail classes *overlap* with head-class latents, then applies a supervised contrastive loss on projected bottleneck features to separate them.
+% RELEVANCE: ** Directly addresses the failure mode where rare-code conditional generations collapse onto the head-code manifold ** (e.g., generating "type-2 diabetes-looking" patients when conditioned on a rare endocrine code).
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Disentanglement is at the *representation* level, not the loss-weight level, so it composes cleanly with CFG/CBDM.
+%   - Confirms quantitatively that LT diffusion fails by feature borrowing, not just by data scarcity.
+
+@article{mariani2018bagan,
+  title={{BAGAN}: Data Augmentation with Balancing GAN},
+  author={Mariani, Giovanni and Scheidegger, Florian and Istrate, Roxana and Bekas, Costas and Malossi, Cristiano},
+  journal={arXiv preprint arXiv:1803.09655},
+  year={2018}
+}
+% NOVELTY: Initializes a class-conditional GAN with an autoencoder trained on all classes, so the latent code already encodes balanced-class features before adversarial training begins.
+% RELEVANCE: A drop-in baseline for EHR-GAN — historical anchor every imbalanced-GAN paper benchmarks against.
+% TAKEAWAYS:
+%   - Pretraining the latent space beats naive class-conditional GAN.
+%   - Outdated relative to diffusion; cite as historical baseline.
+
+@inproceedings{mullick2019gamo,
+  title={Generative Adversarial Minority Oversampling},
+  author={Mullick, Sankha Subhra and Datta, Shounak and Das, Swagatam},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages={1695--1704},
+  year={2019}
+}
+% NOVELTY: Three-player game: a *convex* generator (synthesizes convex combinations of real minority samples), a classifier, and a real/fake discriminator — produces hard, near-boundary tail samples.
+% RELEVANCE: Convex-combination tail synthesis maps cleanly onto tabular EHR features (continuous labs, dosages) where convex mixing is semantically meaningful (unlike pixel space).
+% TAKEAWAYS:
+%   - Boundary-aware oversampling beats interior-mixing for downstream classifier utility.
+%   - Convex hull can miss true tail modes that are *off-hull*.
+
+@article{ali2019mfcgan,
+  title={{MFC-GAN}: Class-imbalanced dataset classification using Multiple Fake Class Generative Adversarial Network},
+  author={Ali-Gombe, Adamu and Elyan, Eyad},
+  journal={Neurocomputing},
+  volume={361},
+  pages={212--221},
+  year={2019}
+}
+% NOVELTY: Replaces the single "fake" class in AC-GAN with multiple fake classes (one per real class), forcing the discriminator to learn fine-grained minority-class structure.
+% RELEVANCE: AC-GAN-style conditioning is a common starting point for tabular EHR; MFC's multi-fake-class trick is a low-cost upgrade.
+% TAKEAWAYS:
+%   - Adds K extra output heads — trivial parameter overhead.
+%   - Scales poorly to thousands of ICD codes; needs hierarchy.
+
+@inproceedings{yang2021idagan,
+  title={{IDA-GAN}: A Novel Imbalanced Data Augmentation GAN},
+  author={Yang, Hao and Zhou, Yi},
+  booktitle={25th International Conference on Pattern Recognition (ICPR)},
+  year={2021}
+}
+% NOVELTY: Couples a VAE with the GAN so that class-conditional latent distributions are explicitly learned per class before GAN training.
+% RELEVANCE: VAE-GAN hybrids are well-suited to mixed-discrete EHR data; the explicit per-class latent prior is a knob you can tune at sampling time.
+% TAKEAWAYS:
+%   - VAE prior gives mode coverage; GAN gives sample sharpness.
+
+@inproceedings{rangwani2022gsr,
+  title={Improving {GAN}s for Long-Tailed Data through Group Spectral Regularization},
+  author={Rangwani, Harsh and Jaswani, Naman and Karmali, Tejan and Jampani, Varun and Babu, R. Venkatesh},
+  booktitle={European Conference on Computer Vision (ECCV)},
+  year={2022}
+}
+% NOVELTY: Identifies that class-specific mode collapse in cGANs correlates with *spectral norm explosion* of class-conditioning batch-norm parameters; proposes group spectral regularization (gSR) to cap it.
+% RELEVANCE: Diagnostic value is high — gives a measurable predictor (spectral norm of class-conditioning) for tail collapse in EHR-cGAN.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - One-line regularizer; composes with StyleGAN2-ADA, BigGAN, etc.
+%   - Spectral norm of class-conditioning BN/EMB is a cheap monitoring signal I should add to my EHR-GAN training loop.
+
+@inproceedings{khorram2024utlo,
+  title={Taming the Tail in Class-Conditional {GAN}s: Knowledge Sharing via Unconditional Training at Lower Resolutions},
+  author={Khorram, Saeed and Asim, Mahdi and Suleman, Hammad and Fuxin, Li and Tomasi, Carlo},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2024}
+}
+% NOVELTY: Trains the *low-resolution* layers of a generator unconditionally and reserves conditioning for high-resolution layers — shared backbone encodes class-agnostic structure; class identity only diverges late.
+% RELEVANCE: ** Analogous design for EHR: train unconditional over all patient trajectories, then condition only the final decoder on ICD codes ** — strong prior against tail collapse.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Sharing happens architecturally, not via loss — very robust.
+%   - SOTA on long-tail ImageNet at publication.
+
+@article{alemohammad2024sims,
+  title={Self-Improving Diffusion Models with Synthetic Data},
+  author={Alemohammad, Sina and Humayun, Ahmed Imtiaz and Agarwal, Shruti and Collomosse, John and Baraniuk, Richard G.},
+  journal={arXiv preprint arXiv:2408.16333},
+  year={2024}
+}
+% NOVELTY: Trains on synthetic data while using prior synthetic-data "negative guidance" (anti-LM in continuous space) to steer the model *away* from synthetic artifacts and *toward* real data.
+% RELEVANCE: ** Crucial for iterative EHR generation pipelines ** — without SIMS-style negative guidance you get model autophagy / MAD on the rare codes first when you augment with synthetic data and retrain.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - First "prophylactic" method against synthetic-data model collapse.
+%   - Can be tuned to match an arbitrary in-domain target distribution — directly applicable to rebalancing rare ICD codes at inference time.
+
+@inproceedings{wang2024rdr,
+  title={Revive Re-weighting in Imbalanced Learning by Density Ratio Estimation},
+  author={Wang, Jiawei and others},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2024}
+}
+% NOVELTY: Replaces fixed inverse-frequency reweighting with a *learned* density-ratio estimator that adapts class weights dynamically during training.
+% RELEVANCE: For EHR, ICD-code frequencies in MIMIC differ from those in downstream deployment cohorts — density-ratio reweighting handles this covariate shift natively.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Adaptive weights > fixed weights for both head and tail.
+%   - Generalizes the classical SMOTE/ADASYN per-sample weighting to deep training.
+
+
+% =============================================================================
+% 5. LONG-TAIL RECOGNITION + FEATURE-SPACE SYNTHESIS
+% =============================================================================
+
+@article{chawla2002smote,
+  title={{SMOTE}: Synthetic Minority Over-sampling Technique},
+  author={Chawla, Nitesh V. and Bowyer, Kevin W. and Hall, Lawrence O. and Kegelmeyer, W. Philip},
+  journal={Journal of Artificial Intelligence Research},
+  volume={16},
+  pages={321--357},
+  year={2002}
+}
+% NOVELTY: Interpolates between a minority sample and its k-nearest minority neighbors to synthesize new samples (rather than naive duplication).
+% RELEVANCE: ** SMOTE is *the* baseline on tabular EHR ** — if a deep generator can't beat SMOTE on tail-utility for rare codes, it's not worth shipping.
+% TAKEAWAYS:
+%   - Still surprisingly hard to beat on tabular data with low intrinsic dim.
+%   - Blind interpolation across class boundary -> label noise.
+
+@inproceedings{han2005borderlinesmote,
+  title={Borderline-{SMOTE}: A New Over-Sampling Method in Imbalanced Data Sets Learning},
+  author={Han, Hui and Wang, Wen-Yuan and Mao, Bing-Huan},
+  booktitle={International Conference on Intelligent Computing (ICIC)},
+  pages={878--887},
+  year={2005}
+}
+% NOVELTY: Only oversamples minority points that lie near the decision boundary (those with majority-class neighbors), not safe interior points.
+% RELEVANCE: For EHR, "borderline" rare-code patients are exactly the diagnostically ambiguous ones that downstream models most need help on.
+% TAKEAWAYS:
+%   - Boundary-targeted synthesis > uniform synthesis for classifier utility.
+
+@inproceedings{he2008adasyn,
+  title={{ADASYN}: Adaptive Synthetic Sampling Approach for Imbalanced Learning},
+  author={He, Haibo and Bai, Yang and Garcia, Edwardo A. and Li, Shutao},
+  booktitle={IEEE International Joint Conference on Neural Networks (IJCNN)},
+  pages={1322--1328},
+  year={2008}
+}
+% NOVELTY: Generates *more* synthetic samples for minority points that are harder to learn (more majority-class neighbors), via a density-weighted sampling distribution over minority instances.
+% RELEVANCE: Directly importable as a sample-weighting prior for an EHR generator — weight rare-code patients by "tail difficulty" estimate.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Per-sample difficulty weighting is the conceptual bridge between classical resampling and modern density-ratio reweighting (RDR).
+
+@article{dablain2022deepsmote,
+  title={{DeepSMOTE}: Fusing Deep Learning and SMOTE for Imbalanced Data},
+  author={Dablain, Damien and Krawczyk, Bartosz and Chawla, Nitesh V.},
+  journal={IEEE Transactions on Neural Networks and Learning Systems},
+  year={2022}
+}
+% NOVELTY: SMOTE-in-latent-space — encoder/decoder pair learns an embedding, SMOTE interpolates in that embedding, decoder reconstructs samples. No discriminator, no GAN instability.
+% RELEVANCE: ** Arguably the cleanest baseline for EHR tail synthesis ** — encode with a (already-good) representation model, SMOTE in embedding, decode. Minimal sanity check before any diffusion result.
+% TAKEAWAYS:
+%   - Beats GAN-based oversamplers on image data without adversarial training.
+%   - SMOTE in a poorly-shaped latent space can create off-manifold "monsters" — quality of the AE matters.
+
+@inproceedings{kang2020decoupling,
+  title={Decoupling Representation and Classifier for Long-Tailed Recognition},
+  author={Kang, Bingyi and Xie, Saining and Rohrbach, Marcus and Yan, Zhicheng and Gordo, Albert and Feng, Jiashi and Kalantidis, Yannis},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2020}
+}
+% NOVELTY: Shows representations are best learned with instance-balanced (natural) sampling; only the classifier head needs class rebalancing.
+% RELEVANCE: ** Translates to generative-EHR as: train the backbone (e.g., diffusion U-Net or transformer) on the natural LT distribution; only rebalance the conditioning head / classifier-guidance. ** This is the philosophy behind CBDM and OC-LT.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Don't oversample in the encoder stage; do it at the conditioning/sampling stage.
+
+@inproceedings{zhou2020bbn,
+  title={{BBN}: Bilateral-Branch Network With Cumulative Learning for Long-Tailed Visual Recognition},
+  author={Zhou, Boyan and Cui, Quan and Wei, Xiu-Shen and Chen, Zhao-Min},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={9719--9728},
+  year={2020}
+}
+% NOVELTY: Two-branch network — one branch sees natural distribution, one sees rebalanced — combined via a cumulative learning schedule.
+% RELEVANCE: The two-branch + curriculum trick is *generative*-portable: schedule a diffusion model from natural to balanced conditioning during training to avoid wrecking head modes.
+% TAKEAWAYS:
+%   - Curriculum from head -> balanced beats either alone.
+
+@inproceedings{kim2020m2m,
+  title={{M2m}: Imbalanced Classification via Major-to-Minor Translation},
+  author={Kim, Jaehyung and Jeong, Jongheon and Shin, Jinwoo},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={13896--13905},
+  year={2020}
+}
+% NOVELTY: Translates *majority-class* samples into minority-class samples via targeted adversarial perturbation guided by a pre-trained classifier.
+% RELEVANCE: ** Equivalent for EHR: perturb common-disease patient records into rare-disease records using gradient guidance from a code classifier. ** "Tail synthesis by head reuse" — directly analogous to T2H.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - No new generative model needed — leverages an existing classifier.
+%   - Translated samples can drift off-manifold (need rejection).
+
+@inproceedings{chu2020featurespace,
+  title={Feature Space Augmentation for Long-Tailed Data},
+  author={Chu, Peng and Bian, Xiao and Liu, Shaopeng and Ling, Haibin},
+  booktitle={European Conference on Computer Vision (ECCV)},
+  year={2020}
+}
+% NOVELTY: Decomposes class features into class-specific and class-generic via class-activation maps; mixes generic features from head with specific features from tail to synthesize new tail samples.
+% RELEVANCE: For EHR, "generic" = demographic/comorbidity context; "specific" = the rare-code signature. The decomposition is the right structural prior.
+% TAKEAWAYS:
+%   - Augmentation in *feature* space, not input space — much cheaper.
+
+@inproceedings{wang2021rsg,
+  title={{RSG}: A Simple but Effective Module for Learning Imbalanced Datasets},
+  author={Wang, Jianfeng and Lukasiewicz, Thomas and Hu, Xiaolin and Cai, Jianfei and Xu, Zhenghua},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={3784--3793},
+  year={2021}
+}
+% NOVELTY: Plug-in module that generates rare-class samples *in feature space* during training only; zero inference cost.
+% RELEVANCE: A "free" augmentation you can bolt onto any EHR encoder with negligible training cost.
+% TAKEAWAYS:
+%   - Train-only generator -> no deployment overhead.
+
+@inproceedings{park2022cmo,
+  title={The Majority Can Help the Minority: Context-rich Minority Oversampling for Long-tailed Classification},
+  author={Park, Seulki and Hong, Youngkyu and Heo, Byeongho and Yun, Sangdoo and Choi, Jin Young},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2022}
+}
+% NOVELTY: CutMix-style augmentation that pastes a minority foreground onto a majority-class background, importing "context" diversity for free.
+% RELEVANCE: ** EHR analogue: graft a rare-code event onto a common-patient trajectory backbone. ** This is essentially what T2H/OC-LT does in score space.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Re-uses the rich head-class context distribution — the single biggest untapped resource in any long-tail dataset.
+
+@inproceedings{metz2017unrolled,
+  title={Unrolled Generative Adversarial Networks},
+  author={Metz, Luke and Poole, Ben and Pfau, David and Sohl-Dickstein, Jascha},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2017}
+}
+% NOVELTY: Defines the generator loss against an *unrolled* version of the discriminator's future updates, so the generator can anticipate (and avoid) collapse-induced discriminator pushback.
+% RELEVANCE: Foundational mode-collapse paper — required citation when justifying choice of diffusion over GAN for long-tail EHR.
+% TAKEAWAYS:
+%   - Reduces mode collapse but expensive (k-step unroll backprop).
+
+@inproceedings{srivastava2017veegan,
+  title={{VEEGAN}: Reducing Mode Collapse in GANs using Implicit Variational Learning},
+  author={Srivastava, Akash and Valkov, Lazar and Russell, Chris and Gutmann, Michael U. and Sutton, Charles},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2017}
+}
+% NOVELTY: Adds a reconstructor that maps data back to noise; trained to match prior, forcing the generator to cover all data modes.
+% RELEVANCE: Mode-coverage diagnostic — the reconstructor's residual is a useful per-sample tail-coverage score, which I can monitor on EHR.
+% TAKEAWAYS:
+%   - Reconstructor residual is a calibration signal — borrow this idea to audit which rare ICD codes my EHR generator is dropping.
+
+@inproceedings{lin2018pacgan,
+  title={{PacGAN}: The power of two samples in generative adversarial networks},
+  author={Lin, Zinan and Khetan, Ashish and Fanti, Giulia and Oh, Sewoong},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2018}
+}
+% NOVELTY: "Packs" m samples into one discriminator input; mode-collapsed distributions are amplified under product-distribution hypothesis testing.
+% RELEVANCE: Theoretical guarantee that packing penalizes collapse — useful framing for why an EHR-GAN that conditions on patient histories (sequences) is inherently less collapse-prone than per-record GAN.
+% TAKEAWAYS:
+%   - Marginal compute cost (just first-layer of D); strong empirical gains.
+%   - Information-theoretic proof of collapse penalty.
+
+
+% =============================================================================
+% 6. GUIDANCE & EDITING FOR DIFFUSION
+% =============================================================================
+
+@inproceedings{meng2022sdedit,
+  title={{SDEdit}: Guided Image Synthesis and Editing with Stochastic Differential Equations},
+  author={Meng, Chenlin and He, Yutong and Song, Yang and Song, Jiaming and Wu, Jiajun and Zhu, Jun-Yan and Ermon, Stefano},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2022},
+  eprint={2108.01073},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Partially noise a real example to an intermediate timestep t_0 in (0,1), then run the standard reverse SDE — trades faithfulness (small t_0) against realism / edit strength (large t_0) with no extra training.
+% RELEVANCE: ** Seed the EHR generator from a real patient whose rare-code profile you want to amplify ** — pick t_0 to keep the rare codes but resample the common backbone. Cheapest steering mechanism available and composes with everything else.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - t_0 ~ 0.3-0.6 of total noise is the empirical sweet spot for image edits; for tabular/EHR latents start at 0.4 and sweep.
+%   - Faithfulness vs realism is monotone in t_0 — fix a Pearson-prevalence target and binary-search.
+%   - Works for VAE latents too: noise the latent, decode after K denoising steps.
+
+@inproceedings{lugmayr2022repaint,
+  title={{RePaint}: Inpainting using Denoising Diffusion Probabilistic Models},
+  author={Lugmayr, Andreas and Danelljan, Martin and Romero, Andres and Yu, Fisher and Timofte, Radu and Van Gool, Luc},
+  booktitle={IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2022}
+}
+% NOVELTY: Conditional inpainting from an unconditional DDPM via resampling: at every reverse step, replace the "known" coordinates with a forward-noised version of the ground truth, then denoise jointly. Introduces the harmonization "jump" trick to fix boundary seams.
+% RELEVANCE: ** Treat the rare-code subvector as "missing" and the demographics / common codes as "known" ** — RePaint becomes a way to force-resample only the tail. Direct EHR-feature analog of inpainting.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Resampling "U" parameter (denoise j steps, re-noise j-1, repeat) is essential — without it, seams (marginal mismatches between rare/common code blocks) appear.
+%   - Compose with SDEdit: run RePaint starting from a partially-noised real record rather than pure noise.
+
+@inproceedings{choi2021ilvr,
+  title={{ILVR}: Conditioning Method for Denoising Diffusion Probabilistic Models},
+  author={Choi, Jooyoung and Kim, Sungwon and Jeong, Yonghyun and Gwon, Youngjune and Yoon, Sungroh},
+  booktitle={International Conference on Computer Vision (ICCV) — Oral},
+  year={2021}
+}
+% NOVELTY: At each reverse step, project the partially-denoised sample so its low-frequency component matches a (downsampled) reference; reference-guided sampling without retraining.
+% RELEVANCE: In EHR space, the analog of "low-frequency content" is the demographic / chronic-code summary statistics; ILVR-style projection can lock those while letting rare-code coordinates vary freely.
+% TAKEAWAYS:
+%   - Downsampling factor N (resolution of constraint) controls strictness — sweep it.
+%   - Conditioning only on early steps preserves global structure; only on late steps preserves local detail.
+
+@inproceedings{dhariwal2021diffusion,
+  title={Diffusion Models Beat {GAN}s on Image Synthesis},
+  author={Dhariwal, Prafulla and Nichol, Alex},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2021}
+}
+% NOVELTY: Add s * grad_x log p_phi(y|x_t) from a noise-conditional classifier into the reverse drift, with a single scale s ("classifier guidance") that explicitly trades sample diversity for class-conditional fidelity.
+% RELEVANCE: ** Train a noise-conditioned multilabel rare-code classifier on noised EHR records; use its gradient to push samples toward records that contain target rare codes. ** Cheapest way to up-weight tails without retraining the generator.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Guidance scale s >> 1 collapses diversity — for prevalence-matching (not point-mass) keep s in [1.5, 4] and validate Pearson, not just recall.
+%   - Classifier must be trained on noised inputs at all t; using a clean classifier silently degrades.
+
+@article{ho2022classifierfree,
+  title={Classifier-Free Diffusion Guidance},
+  author={Ho, Jonathan and Salimans, Tim},
+  journal={arXiv preprint arXiv:2207.12598},
+  year={2022}
+}
+% NOVELTY: Jointly train conditional and unconditional score networks (drop the conditioning with prob ~0.1) and at sampling time use eps_tilde = (1+w)*eps_c - w*eps_u. Removes the auxiliary classifier entirely.
+% RELEVANCE: ** The standard knob to turn for rare-code EHR generation. ** If the generator is class-conditional, CFG with w>0 is a 2-line change that biases sampling toward rare conditions. Pairs naturally with rejection sampling on top.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - CFG scale interacts strongly with class frequency — empirically tail classes often need a *lower* CFG scale than head classes.
+%   - Per-class CFG schedules are a cheap, training-free intervention.
+%   - 10% unconditional dropout during training is the standard default and matters more than the architecture.
+
+@article{nichol2022glide,
+  title={{GLIDE}: Towards Photorealistic Image Generation and Editing with Text-Guided Diffusion Models},
+  author={Nichol, Alex and Dhariwal, Prafulla and Ramesh, Aditya and Shyam, Pranav and Mishkin, Pamela and McGrew, Bob and Sutskever, Ilya and Chen, Mark},
+  journal={arXiv preprint arXiv:2112.10741},
+  year={2022}
+}
+% NOVELTY: Large-scale ablation of CLIP guidance vs classifier-free guidance for text-to-image; CFG wins decisively. Also shows CFG-trained models can be cheaply repurposed for inpainting.
+% RELEVANCE: Empirical evidence that CFG > classifier guidance once you have a conditioner; informs the EHR design choice of conditional-codes vs auxiliary-classifier.
+% TAKEAWAYS:
+%   - Same model can be fine-tuned for inpainting after CFG pretraining — supports a two-stage EHR pipeline (CFG-pretrain, then mask-inpaint rare codes).
+
+@inproceedings{zhang2023controlnet,
+  title={Adding Conditional Control to Text-to-Image Diffusion Models},
+  author={Zhang, Lvmin and Rao, Anyi and Agrawala, Maneesh},
+  booktitle={International Conference on Computer Vision (ICCV)},
+  year={2023}
+}
+% NOVELTY: Freeze the base diffusion model, add a trainable zero-initialized copy of the encoder that injects an external condition; stable training on small data.
+% RELEVANCE: ** For EHRs, a ControlNet-style adapter conditioned on a target *rare-code histogram* lets you steer the generator without touching the base. **
+% TAKEAWAYS:
+%   - Zero-init connectors are the secret sauce — random init breaks training.
+%   - Trains on <50k pairs reliably; matches EHR data scales.
+
+@inproceedings{hu2022lora,
+  title={{LoRA}: Low-Rank Adaptation of Large Language Models},
+  author={Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2022}
+}
+% NOVELTY: Inject trainable rank-r updates B*A into frozen weight matrices; matches full FT with 1e3-1e4x fewer trainable params.
+% RELEVANCE: ** Every RL/DPO/DRaFT fine-tune below should be done via LoRA on the EHR generator ** — keeps the base distribution intact (helps with diversity collapse) and is cheap.
+% TAKEAWAYS:
+%   - Rank 4-16 is usually enough for steering objectives; full-rank invites mode collapse.
+%   - Apply to attention projections only at first; expand to MLPs if reward plateaus.
+
+
+% =============================================================================
+% 7. RL / PREFERENCE FINE-TUNING OF GENERATIVE MODELS
+% =============================================================================
+
+@inproceedings{black2024ddpo,
+  title={Training Diffusion Models with Reinforcement Learning},
+  author={Black, Kevin and Janner, Michael and Du, Yilun and Kostrikov, Ilya and Levine, Sergey},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2024}
+}
+% NOVELTY: DDPO — frames denoising as a T-step MDP and applies PPO-style importance-weighted policy gradients on the per-step Gaussian densities; the gradient is exact (not a reward-weighted-likelihood approximation).
+% RELEVANCE: ** Direct way to optimize "Pearson(prevalence_real, prevalence_generated)" as a reward for an EHR diffusion model. **
+% TAKEAWAYS:
+%   - Off-the-shelf DDPO will reward-hack and collapse diversity — pair with strong KL to base model (see DPOK).
+%   - Reward must be computed on a *batch* (Pearson is a set-level statistic) — use batch-reward formulation, not per-sample.
+
+@inproceedings{fan2023dpok,
+  title={{DPOK}: Reinforcement Learning for Fine-tuning Text-to-Image Diffusion Models},
+  author={Fan, Ying and Watkins, Olivia and Du, Yuqing and Liu, Hao and Ryu, Moonkyung and Boutilier, Craig and Abbeel, Pieter and Ghavamzadeh, Mohammad and Lee, Kangwook and Lee, Kimin},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2023}
+}
+% NOVELTY: Policy gradient on diffusion with an explicit per-step KL term to the pretrained model; argues this beats reward-weighted regression and supervised filtering.
+% RELEVANCE: ** The KL term is the right knob for "don't blow up distributional realism while chasing the rare-code reward." **
+% TAKEAWAYS:
+%   - KL coefficient beta in [0.01, 0.1] usually keeps base distribution recognizable.
+%   - Authors compare against rejection-sampling-then-SFT; RL with KL wins for in-distribution rewards, ties for very narrow ones.
+
+@inproceedings{clark2024draft,
+  title={Directly Fine-Tuning Diffusion Models on Differentiable Rewards},
+  author={Clark, Kevin and Vicol, Paul and Swersky, Kevin and Fleet, David J.},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2024}
+}
+% NOVELTY: DRaFT — backpropagate the reward gradient through the *entire* sampling chain (with truncation to last K steps, "DRaFT-K", or low-variance "DRaFT-LV"). Far more sample-efficient than RL when reward is differentiable.
+% RELEVANCE: ** Prevalence-Pearson reward IS differentiable (smooth function of soft codes); DRaFT-K is likely strictly better than DDPO for the EHR setup. **
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - DRaFT-K with K=1 ("last-step backprop") gets ~90% of full backprop quality at a fraction of memory.
+%   - Paper *documents* the reward-hacking pathology: collapse to a single high-reward image. Couple with diversity regularizer.
+
+@article{prabhudesai2023alignprop,
+  title={Aligning Text-to-Image Diffusion Models with Reward Backpropagation ({AlignProp})},
+  author={Prabhudesai, Mihir and Goyal, Anirudh and Pathak, Deepak and Fragkiadaki, Katerina},
+  journal={arXiv preprint arXiv:2310.03739},
+  year={2023}
+}
+% NOVELTY: Same idea as DRaFT (reward backprop through sampling) but uses LoRA adapters + gradient checkpointing to fit full-chain backprop in memory.
+% RELEVANCE: LoRA-only updates keep the base generator's distribution mostly intact — important for EHR where you can't afford to wreck the realism of unrelated features.
+% TAKEAWAYS:
+%   - LoRA rank 4-8 is enough for reward steering, much smaller than 16-64 for capability adaptation.
+%   - "Randomized truncation" of the backprop chain mitigates mode collapse.
+
+@inproceedings{xu2023imagereward,
+  title={{ImageReward}: Learning and Evaluating Human Preferences for Text-to-Image Generation},
+  author={Xu, Jiazheng and Liu, Xiao and Wu, Yuchen and Tong, Yuxuan and Li, Qinkai and Ding, Ming and Tang, Jie and Dong, Yuxiao},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2023}
+}
+% NOVELTY: Trains a reward model on 137k preferences and introduces ReFL — at a randomly-sampled mid-to-late timestep, decode x_0 from x_t and backprop reward on that single x_0. Sidesteps full-chain backprop.
+% RELEVANCE: ** ReFL is the cheapest reward fine-tuning recipe to retrofit ** — the prevalence-Pearson reward slots in directly. Use this as the default reward-fine-tuning baseline.
+% TAKEAWAYS:
+%   - Random-timestep sampling for the reward step is critical — fixed-timestep variants reward-hack heavily.
+%   - Constrain to t in late phase (t<200 of 1000) for stable gradients.
+
+@inproceedings{wallace2024diffusiondpo,
+  title={Diffusion Model Alignment Using Direct Preference Optimization},
+  author={Wallace, Bram and Dang, Meihua and Rafailov, Rafael and Zhou, Linqi and Lou, Aaron and Purushwalkam, Senthil and Ermon, Stefano and Xiong, Caiming and Joty, Shafiq and Naik, Nikhil},
+  booktitle={IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year={2024}
+}
+% NOVELTY: Adapts DPO to diffusion: derives a per-step likelihood-ratio loss on chosen/rejected pairs that avoids reward-model training and avoids on-policy sampling. Works with only preference pairs.
+% RELEVANCE: ** If you can construct "EHR record A has more correct rare-code prevalence than B" pairs from real data, Diffusion-DPO sidesteps the RL stability issues of DDPO/DPOK entirely. **
+% TAKEAWAYS:
+%   - DPO beta around 1000-5000 (much higher than language DPO) due to per-step KL accumulation.
+%   - Pair construction matters more than the loss; for prevalence, sample pairs with controlled Pearson difference.
+
+@article{pal2024dpop,
+  title={Smaug: Fixing Failure Modes of Preference Optimisation with {DPO}-Positive},
+  author={Pal, Arka and Karkhanis, Deep and Dooley, Samuel and Roberts, Manley and Naidu, Siddartha and White, Colin},
+  journal={arXiv preprint arXiv:2402.13228},
+  year={2024}
+}
+
+@article{miao2024hrf,
+  title={Avoiding Mode Collapse in Diffusion Models Fine-Tuned with Reinforcement Learning},
+  author={Miao, Roberto Barcel\'{o} and Mansilla, Aritz Bercher and others},
+  journal={arXiv preprint arXiv:2410.08315},
+  year={2024}
+}
+% NOVELTY: Documents that DDPO + standard rewards causes the diffusion policy to collapse to a small set of high-reward samples; proposes Hierarchical Reward Fine-tuning (HRF) using a sliding-window timestep schedule to preserve diversity.
+% RELEVANCE: ** Direct empirical evidence that naive DDPO will tank distributional Pearson even as point-rewards improve — exactly the failure mode to avoid for prevalence matching. **
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Measure both (i) batch-Pearson on rare codes AND (ii) sample diversity / entropy — DDPO improves (i) by trashing (ii).
+%   - HRF (only fine-tune on a window of timesteps that slides over training) is a cheap mitigation; combine with KL.
+
+@inproceedings{ouyang2022instructgpt,
+  title={Training Language Models to Follow Instructions with Human Feedback},
+  author={Ouyang, Long and Wu, Jeff and Jiang, Xu and Almeida, Diogo and Wainwright, Carroll L. and Mishkin, Pamela and Zhang, Chong and Agarwal, Sandhini and Slama, Katarina and Ray, Alex and others},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2022}
+}
+% NOVELTY: The canonical three-stage RLHF recipe — SFT, reward-model, PPO with per-token KL to SFT — that defined the alignment template.
+% RELEVANCE: An EHR transformer over code sequences IS an autoregressive token model; InstructGPT transfers verbatim with "rare-code prevalence Pearson" replacing the human-rater reward.
+% TAKEAWAYS:
+%   - Per-token KL penalty to the SFT model is the single most important regularizer — don't drop it.
+%   - SFT on filtered "high-Pearson" samples (rejection-sampling output) is a strong baseline before any RL.
+
+@inproceedings{rafailov2023dpo,
+  title={Direct Preference Optimization: Your Language Model is Secretly a Reward Model},
+  author={Rafailov, Rafael and Sharma, Archit and Mitchell, Eric and Ermon, Stefano and Manning, Christopher D. and Finn, Chelsea},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2023}
+}
+% NOVELTY: Closed-form re-parameterization of RLHF that reduces the entire RL+reward-model loop to a classification loss on preference pairs.
+% RELEVANCE: For an EHR token model, replace human preferences with synthetic preferences ranked by Pearson-vs-real on rare codes; DPO becomes a stable alternative to PPO.
+% TAKEAWAYS:
+%   - DPO with beta in [0.1, 0.5] on language; sweep aggressively — too low collapses diversity.
+%   - DPO inherits *all* of RLHF's mode-shrinkage issues — known to reduce output entropy more than the implicit KL would predict.
+
+@inproceedings{ethayarajh2024kto,
+  title={{KTO}: Model Alignment as Prospect Theoretic Optimization},
+  author={Ethayarajh, Kawin and Xu, Winnie and Muennighoff, Niklas and Jurafsky, Dan and Kiela, Douwe},
+  booktitle={International Conference on Machine Learning (ICML)},
+  year={2024}
+}
+% NOVELTY: Replaces pairwise preferences with *binary* desirability labels and a prospect-theory utility; matches/beats DPO without needing paired data.
+% RELEVANCE: Generating EHR-pair preference data is hard, but binary "this record has acceptable rare-code prevalence" labels are cheap — KTO is the natural fit.
+% TAKEAWAYS:
+%   - Works with ~10:1 imbalance between desirable and undesirable; handy when "good" rare-code records are scarce.
+
+@article{azar2023ipo,
+  title={A General Theoretical Paradigm to Understand Learning from Human Preferences},
+  author={Azar, Mohammad Gheshlaghi and Rowland, Mark and Piot, Bilal and Guo, Daniel and Calandriello, Daniele and Valko, Michal and Munos, R\'{e}mi},
+  journal={arXiv preprint arXiv:2310.12036},
+  year={2023}
+}
+% NOVELTY: PsiPO framework subsuming DPO and RLHF; IPO is the identity-link special case that resists the deterministic-preference overfitting of DPO.
+% RELEVANCE: ** When synthetic Pearson preferences are nearly deterministic (one record clearly better than another), DPO collapses; IPO does not. Important if you bootstrap preferences from a metric. **
+% TAKEAWAYS:
+%   - Use IPO instead of DPO when preferences are programmatic / nearly noiseless — exactly the EHR case.
+
+
+% =============================================================================
+% 8. INFERENCE-TIME STEERING (rejection / SMC / search / AIS)
+% =============================================================================
+
+@inproceedings{gao2023scaling,
+  title={Scaling Laws for Reward Model Overoptimization},
+  author={Gao, Leo and Schulman, John and Hilton, Jacob},
+  booktitle={International Conference on Machine Learning (ICML)},
+  year={2023}
+}
+% NOVELTY: Empirical scaling laws comparing best-of-N vs RL on a synthetic gold-vs-proxy reward setup; both follow predictable Goodhart curves but with different functional forms.
+% RELEVANCE: ** Quantitatively tells you how far you can push best-of-N (rejection sampling to a Pearson threshold) before overoptimization kicks in. Principled stopping rule. **
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Best-of-N "spends" KL as log N - (N-1)/N — that's your budget vs. the base distribution.
+%   - RL overoptimizes faster per unit KL than BoN — favor BoN/rejection if your proxy reward (prevalence Pearson) is suspect.
+
+@article{ma2025inferencescaling,
+  title={Inference-Time Scaling for Diffusion Models beyond Scaling Denoising Steps},
+  author={Ma, Nanye and Tong, Shangyuan and Jia, Haolin and Hu, Hexiang and Su, Yu-Chuan and Zhang, Mingda and Yang, Xuan and Li, Yandong and Jaakkola, Tommi and Jia, Xuhui and Xie, Saining},
+  journal={arXiv preprint arXiv:2501.09732},
+  year={2025}
+}
+% NOVELTY: Recasts inference-time compute as a search over *initial noise* + intermediate-step verifier feedback; shows substantial quality gains beyond just adding denoising steps.
+% RELEVANCE: ** Modern, principled framing of "rejection sampling for diffusion." ** Use a Pearson-style verifier and the search algorithms here (zero-order, random, evolutionary) to allocate inference budget.
+% TAKEAWAYS:
+%   - Search over starting noise gives larger gains than search over trajectories — try this first for EHRs.
+%   - Verifier choice matters more than the search algorithm.
+
+@article{singhal2025feynmankac,
+  title={A General Framework for Inference-time Scaling and Steering of Diffusion Models},
+  author={Singhal, Raghav and Horvitz, Zachary and Teehan, Ryan and Ren, Mengye and Yu, Zhou and McKeown, Kathleen and Ranganath, Rajesh},
+  journal={arXiv preprint arXiv:2501.06848},
+  year={2025}
+}
+% NOVELTY: Feynman-Kac steering — runs M interacting diffusion particles and resamples them mid-trajectory by a reward potential; gradient-free, training-free, and asymptotically targets the reward-tilted distribution.
+% RELEVANCE: ** Particle-based SMC steering is the clean theoretical answer to "match a target distribution" rather than "maximize a reward." Strongly preferred over DDPO for distribution-matching objectives. **
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Smaller base model + FK steering can beat a larger fine-tuned model — strong signal to favor inference-time methods.
+%   - Resampling temperature controls the diversity/quality trade-off; sweep it.
+
+@inproceedings{wu2023tds,
+  title={Practical and Asymptotically Exact Conditional Sampling in Diffusion Models},
+  author={Wu, Luhuan and Trippe, Brian L. and Naesseth, Christian A. and Blei, David M. and Cunningham, John P.},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2023}
+}
+% NOVELTY: Twisted Diffusion Sampler (TDS) — sequential Monte Carlo with learned twist functions p_tilde(y|x_t) for conditional sampling; asymptotically exact unlike heuristic guidance.
+% RELEVANCE: ** If you want *unbiased* samples from "EHR records consistent with target rare-code prevalence," TDS is the asymptotically-correct version of classifier guidance. **
+% TAKEAWAYS:
+%   - 8-32 particles is typically enough; more particles ~ better than more steps.
+%   - Twist is the score of a *predictor* hat-x_0(x_t)-based approximation — easy to instantiate from any classifier.
+
+@article{zhao2024twistedsmc,
+  title={Probabilistic Inference in Language Models via Twisted Sequential Monte Carlo},
+  author={Zhao, Stephen and Brekelmans, Rob and Makhzani, Alireza and Grosse, Roger},
+  journal={arXiv preprint arXiv:2404.17546},
+  year={2024}
+}
+% NOVELTY: Twisted SMC for autoregressive LMs with contrastive twist learning and bidirectional SMC bounds for diagnostics.
+% RELEVANCE: For EHR sequence models, this is the autoregressive analog of TDS — unbiased sampling from "tail-tilted" target distributions.
+% TAKEAWAYS:
+%   - Bidirectional SMC bounds catch silent inference failures — use them as a sanity check before reporting prevalence metrics.
+
+@article{gulcehre2023rest,
+  title={Reinforced Self-Training ({ReST}) for Language Modeling},
+  author={Gulcehre, Caglar and Le Paine, Tom and Srinivasan, Srivatsan and Konyushkova, Ksenia and Weerts, Lotte and Sharma, Abhishek and Siddhant, Aditya and Ahern, Alex and Wang, Miaosen and Gu, Chenjie and Macherey, Wolfgang and Doucet, Arnaud and Firat, Orhan and de Freitas, Nando},
+  journal={arXiv preprint arXiv:2308.08998},
+  year={2023}
+}
+% NOVELTY: Two-loop "Grow / Improve": sample from current policy, filter by reward threshold, do offline supervised updates; repeat. Effectively iterated rejection sampling + SFT.
+% RELEVANCE: ** Cleanest recipe for "rejection-sample until Pearson is met, then SFT on the survivors, then repeat." ** Cheaper and more stable than DDPO; the natural baseline before reaching for full RL.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - The threshold curriculum (raise filter strictness across rounds) matters more than the loss.
+%   - Diversity erodes over rounds — keep a mixing fraction of base-model samples in each batch.
+
+@article{neal2001ais,
+  title={Annealed Importance Sampling},
+  author={Neal, Radford M.},
+  journal={Statistics and Computing},
+  volume={11},
+  number={2},
+  pages={125--139},
+  year={2001}
+}
+% NOVELTY: Bridge from a tractable distribution to a target via a sequence of intermediate (annealed) distributions and MCMC transitions; unbiased importance weights.
+% RELEVANCE: Mathematical ancestor of every SMC/twisted-SMC diffusion steering result above. For unbiased *expectations* under the rare-code-tilted distribution (e.g. for evaluation), this is the principled tool.
+% TAKEAWAYS:
+%   - Inverse-temperature schedule should be denser near the target — geometric not linear.
+%   - Effective sample size diagnoses when you have too few intermediate distributions.
+
+
+% =============================================================================
+% 9. TAIL-AWARE DECODING FOR AUTOREGRESSIVE MODELS
+% =============================================================================
+
+@inproceedings{menon2021logitadj,
+  title={Long-tail learning via logit adjustment},
+  author={Menon, Aditya Krishna and Jayasumana, Sadeep and Rawat, Ankit Singh and Jain, Himanshu and Veit, Andreas and Kumar, Sanjiv},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2021}
+}
+
+@inproceedings{holtzman2020degeneration,
+  title={The Curious Case of Neural Text Degeneration},
+  author={Holtzman, Ari and Buys, Jan and Du, Li and Forbes, Maxwell and Choi, Yejin},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2020}
+}
+% NOVELTY: Adds log(prior) offsets to logits (post-hoc or in-loss); proven Fisher-consistent for balanced error.
+% RELEVANCE: ** For autoregressive EHR token models, logit adjustment is the direct analogue of CFG — a closed-form way to boost rare ICD-code logits without retraining. **
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Closed-form, training-free, statistically grounded.
+%   - The discrete-sequence counterpart to classifier-free guidance.
+
+@article{meister2023typical,
+  title={Locally Typical Sampling},
+  author={Meister, Clara and Pimentel, Tiago and Wiher, Gian and Cotterell, Ryan},
+  journal={Transactions of the Association for Computational Linguistics (TACL)},
+  year={2023}
+}
+% NOVELTY: Truncate tokens whose information content deviates from the conditional entropy; principled information-theoretic alternative to top-k / top-p.
+% RELEVANCE: ** Top-p / top-k aggressively kill tails — exactly the rare codes you want to retain in an EHR token model. ** Typical sampling preserves tail mass when it should be there.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - For rare-code generation, prefer typical sampling (tau ~ 0.9) over nucleus / top-k.
+%   - Document and ablate the sampler choice — a non-trivial fraction of "prevalence mismatch" in autoregressive EHR baselines is just bad default sampling.
+
+@inproceedings{sennrich2024antilm,
+  title={Anti-LM Decoding for Zero-shot In-context Machine Translation},
+  author={Sennrich, Rico and Vamvas, Jannis and Mohammadshahi, Alireza},
+  booktitle={Findings of NAACL},
+  year={2024}
+}
+% NOVELTY: At decoding time, subtracts a (decayed) "anti-LM" log-prob of the source-language-continuation from the target log-prob, suppressing generic high-probability continuations.
+% RELEVANCE: ** Discrete-EHR analogue: subtract the unconditional ICD-code next-token distribution from the conditional distribution to actively push generation off the head-frequency manifold. ** Closest LM analogue to CFG.
+% TAKEAWAYS:
+%   - Training-free, decoding-only intervention.
+%   - Decay factor is the single critical hyperparameter.
+
+
+% =============================================================================
+% 10. EVALUATION, PRIVACY, BENCHMARKS
+% =============================================================================
+
+@article{yan2022multifaceted,
+  title={A Multifaceted Benchmarking of Synthetic Electronic Health Record Generation Models},
+  author={Yan, Chao and Yan, Yao and Wan, Zhiyu and Zhang, Ziqi and Omberg, Larsson and Guinney, Justin and Mooney, Sean D. and Malin, Bradley A.},
+  journal={Nature Communications},
+  volume={13},
+  pages={7609},
+  year={2022}
+}
+% NOVELTY: First systematic, reproducible benchmark of EHR synthesizers across utility + privacy axes on two large academic medical center datasets — formalizes the no-free-lunch utility-privacy tradeoff.
+% RELEVANCE: ** Reports per-method dim-wise probability error, which IS the metric that exposes rare-code failures ** ; EMR-WGAN best overall fidelity, DPGAN best privacy, no method dominates all axes.
+% TAKEAWAYS:
+%   - Their evaluation framework (3 phases: generate -> assess -> recommend) is the template I should follow.
+%   - Open-source at github.com/yy6linda/synthetic-ehr-benchmarking.
+%   - Confirms: "no method is unequivocally best" — I need use-case-specific (rare-code) metrics.
+
+@inproceedings{yale2019privacy,
+  title={Privacy Preserving Synthetic Health Data},
+  author={Yale, Andrew and Dash, Saloni and Dutta, Ritik and Guyon, Isabelle and Pavao, Adrien and Bennett, Kristin P.},
+  booktitle={Proceedings of the 27th European Symposium on Artificial Neural Networks (ESANN)},
+  pages={465--470},
+  year={2019}
+}
+% NOVELTY: Introduces Nearest Neighbor Adversarial Accuracy (NNAA) and the (train-NNAA, test-NNAA) "privacy loss" decomposition — turns the membership-inference question into a single interpretable number.
+% RELEVANCE: ** NNAA is the canonical privacy metric in the synthetic-EHR literature and is exactly what eval.py implements as NNAAR. ** Understanding the original derivation matters for tuning the bound on rare-code-heavy samples (which dominate NN distances).
+% TAKEAWAYS:
+%   - Citation source for NNAAR — must-have reference for my eval section.
+%   - "Discriminator testing" companion metric catches overfitting that NNAA alone misses.
+
+@inproceedings{yeom2018mia,
+  title={Privacy Risk in Machine Learning: Analyzing the Connection to Overfitting},
+  author={Yeom, Samuel and Giacomelli, Irene and Fredrikson, Matt and Jha, Somesh},
+  booktitle={IEEE Computer Security Foundations Symposium (CSF)},
+  pages={268--282},
+  year={2018},
+  eprint={1709.01604},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Formalises membership inference as a hypothesis test against the IN/OUT data distribution and proves the now-standard reduction $\mathrm{Adv}\le\tanh(\varepsilon/2)$ under $\varepsilon$-DP via the Neyman-Pearson lemma.
+% RELEVANCE: Canonical citation for the MIA advantage we use in Lemma A (theory.md); the tanh-DP bound is the calibration point that justifies why our partial-mask channel is *not* a DP claim.
+% TAKEAWAYS:
+%   - Yeom's "loss-threshold" attack is the cheap shadow-free baseline to report alongside LiRA.
+%   - Connects overfitting (train-test loss gap) to MIA — useful diagnostic for our shadow-generator audit.
+
+@inproceedings{carlini2022mia,
+  title={Membership Inference Attacks From First Principles},
+  author={Carlini, Nicholas and Chien, Steve and Nasr, Milad and Song, Shuang and Terzis, Andreas and Tramèr, Florian},
+  booktitle={IEEE Symposium on Security and Privacy (S\&P)},
+  pages={1897--1914},
+  year={2022},
+  eprint={2112.03570},
+  archivePrefix={arXiv},
+}
+% NOVELTY: LiRA — per-query likelihood-ratio attack against shadow IN/OUT Gaussians fit to model loss; first principled MIA whose TPR at low FPR is meaningful (rather than aggregate AUROC, which masks worst-case leakage).
+% RELEVANCE: ** Operational privacy claim of plan3 §6: train $K_\mathrm{sh}=16$ shadow MDLM-EHR+FK generators and run LiRA on the MDLM-NELBO ** ; stratified TPR at FPR $\in\{0.01,0.001\}$ is the standard reviewer-expected privacy report.
+% TAKEAWAYS:
+%   - Always report TPR-at-FPR=0.001, not AUROC; tail leakage dominates.
+%   - Per-example shadow-Gaussian fit dramatically outperforms global thresholds on memorised outliers — the unique-signature stratum is where it matters.
+
+@inproceedings{abadi2016dpsgd,
+  title={Deep Learning with Differential Privacy},
+  author={Abadi, Martín and Chu, Andy and Goodfellow, Ian and McMahan, H. Brendan and Mironov, Ilya and Talwar, Kunal and Zhang, Li},
+  booktitle={ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages={308--318},
+  year={2016},
+  eprint={1607.00133},
+  archivePrefix={arXiv},
+}
+% NOVELTY: DP-SGD — per-example gradient clipping + Gaussian noise + moments accountant; the canonical mechanism for $(\varepsilon,\delta)$-DP training of deep nets.
+% RELEVANCE: The natural strict-DP alternative to our partial-mask seeding bound; we *cite to refuse* — DP-SGD's gradient noise destroys rare-code recall, which is the exact metric this paper optimises.
+% TAKEAWAYS:
+%   - Cite in §3 of theory.md as the "DP path not taken" with justification.
+%   - Moments accountant tightens vs strong composition; relevant if we ever revisit the DP angle.
+
+@inproceedings{meehan2020datacopying,
+  title={A Non-Parametric Test of Exchangeability and Data Copying in Generative Models},
+  author={Meehan, Casey and Chaudhuri, Kamalika and Dasgupta, Sanjoy},
+  booktitle={International Conference on Artificial Intelligence and Statistics (AISTATS)},
+  pages={3546--3556},
+  year={2020},
+  eprint={2004.05675},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Three-sample Mann-Whitney test that detects when synthetic samples are *closer* to training points than held-out samples are — formal definition of "data copying" without parametric assumptions.
+% RELEVANCE: Complementary to MIA: copying *common* patterns need not raise $\mathrm{Adv}$, so we report both Meehan's CT statistic and LiRA to cover orthogonal failure modes (memorisation of frequent patterns vs identification of rare patients).
+% TAKEAWAYS:
+%   - Report CT on (all, rare-code-bearing) strata alongside LiRA TPR.
+%   - The test is *training-free* for the synthetic side — cheap addition to our eval pipeline.
+
+@book{dwork2014dpfoundations,
+  title={The Algorithmic Foundations of Differential Privacy},
+  author={Dwork, Cynthia and Roth, Aaron},
+  publisher={Foundations and Trends in Theoretical Computer Science},
+  volume={9},
+  number={3-4},
+  pages={211--407},
+  year={2014},
+}
+% NOVELTY: The canonical monograph on differential privacy — formal definitions, composition theorems, the Laplace/Gaussian mechanisms, and the connection between $(\varepsilon,\delta)$-DP and hypothesis-test indistinguishability.
+% RELEVANCE: Cited in theory.md §3 to make explicit that Lemma A is *not* a DP guarantee. The $\mathrm{Adv}\le\tanh(\varepsilon/2)$ reduction [yeom2018mia] is the bridge between our averaged-TV advantage and DP's worst-case guarantee.
+% TAKEAWAYS:
+%   - DP is the standard reviewers will hold our privacy claim against; cite explicitly to head off "why not DP?" comments.
+%   - Use as authority for post-processing immunity and basic composition arguments.
+
+@inproceedings{patki2016sdv,
+  title={The Synthetic Data Vault},
+  author={Patki, Neha and Wedge, Roy and Veeramachaneni, Kalyan},
+  booktitle={2016 IEEE International Conference on Data Science and Advanced Analytics (DSAA)},
+  pages={399--410},
+  year={2016}
+}
+% NOVELTY: First open framework for relational synthetic data — Gaussian-copula-based modeling of multi-table relational databases; seeds the SDV / SDMetrics / SDGym ecosystem.
+% RELEVANCE: ** SDMetrics is the de-facto standard for column-level statistical similarity, pairwise correlations, and likelihood metrics on synthetic tabular data — used directly in eval.py via QualityReport (Shapes/Trends) and LSTMClassifierEfficacy. **
+% TAKEAWAYS:
+%   - SDMetrics' KSComplement and CategoryCoverage are the prevalence-of-rare-category metrics for my benchmark.
+%   - Gaussian copula baseline is *still* surprisingly hard to beat on small tables — include it.
+
+
+% =============================================================================
+% 11. DIFFUSION LANGUAGE MODELS (DLMs) — discrete & continuous-latent variants
+%
+% Added 2026-05-23 to support plan3's Path A (latent diffusion EHR). Three
+% families to keep straight, since "latent space" means something different
+% in each:
+%
+%   (a) DISCRETE DIFFUSION over tokens directly — no continuous latent.
+%       Forward process either MASKS tokens (absorbing-state) or transitions
+%       them under a structured Markov kernel. Reverse process predicts a
+%       clean token or a "score" (ratio of state probabilities).
+%       Members: D3PM, SEDD, MDLM, LLaDA, BabyLM-Freq-MDLM.
+%
+%   (b) EMBEDDING-SPACE CONTINUOUS DIFFUSION — latent = learned token
+%       embeddings, usually low-dim (16-128). Standard Gaussian diffusion
+%       on the embedding sequence; "rounding" maps continuous embeddings
+%       back to tokens at decode time.
+%       Members: Diffusion-LM, DiffuSeq, SED, CDCD, Plaid.
+%
+%   (c) LATENT-SPACE DIFFUSION over a PRETRAINED-ENCODER REPRESENTATION
+%       — latent = compressed contextualized output of a (frozen)
+%       encoder-decoder LM (BART/T5). Most analogous to image-domain LDM.
+%       Members: LD4LG (Lovelace 2023). TabSyn is the tabular cousin.
+%
+% For plan3, family (c) is the right backbone: clean Gaussian diffusion
+% gives FK steering its native theoretical setting [singhal2025feynmankac],
+% and we can reuse PromptEHR's BART or train a small EHR-specific
+% encoder-decoder instead of building a VAE from scratch.
+% =============================================================================
+
+@inproceedings{austin2021d3pm,
+  title={Structured Denoising Diffusion Models in Discrete State-Spaces},
+  author={Austin, Jacob and Johnson, Daniel D. and Ho, Jonathan and Tarlow, Daniel and van den Berg, Rianne},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2021},
+  eprint={2107.03006},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Extends DDPM to discrete state-spaces via structured Markov transition matrices for the forward corruption — supports discretized-Gaussian, nearest-neighbor-in-embedding, and absorbing-state kernels. Proves the absorbing-state variant is equivalent to a generalized masked language model.
+% RELEVANCE: The theoretical ancestor of every discrete-diffusion paper below; EHR-D3PM [ceritli2024guideddiscrete] is the direct EHR descendant. The absorbing/mask connection means a familiar BERT-style training loop is the right primitive for ICD-token diffusion.
+% TAKEAWAYS:
+%   - Absorbing-state (mask) kernel is the simplest discrete forward process and the one MDLM/LLaDA later refine.
+%   - Uniform-transition kernel is harder to scale but supports richer "edits."
+%   - Schedule design (cosine vs linear masking) matters more than backbone choice.
+
+@inproceedings{li2022diffusionlm,
+  title={{Diffusion-LM} Improves Controllable Text Generation},
+  author={Li, Xiang Lisa and Thickstun, John and Gulrajani, Ishaan and Liang, Percy and Hashimoto, Tatsunori B.},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2022},
+  eprint={2205.14217},
+  archivePrefix={arXiv},
+}
+% NOVELTY: First successful continuous-diffusion language model — embeds each token into a low-dim continuous vector (the embedding *is* the latent), runs Gaussian DDPM on the embedding sequence, and adds an explicit rounding step + end-to-end embedding learning to map continuous outputs back to discrete tokens.
+% RELEVANCE: Embedding-space diffusion is the natural fit for **per-visit code bags**: each visit becomes a single continuous vector, the diffusion runs over the visit-sequence, and the rounding step maps back to multi-hot ICD codes. Gradient-based controllable generation (their headline) is exactly the "steer toward target prevalence" use case.
+% TAKEAWAYS:
+%   - Joint embedding + diffusion training is critical — pretrained embeddings hurt.
+%   - "Rounding" is the failure point at high cardinality; their fix (clamp + nearest-neighbor) needs adaptation for ICD's 10k vocab.
+%   - Plug-and-play classifier guidance for control — six successful control tasks in the paper.
+
+@inproceedings{gong2023diffuseq,
+  title={{DiffuSeq}: Sequence to Sequence Text Generation with Diffusion Models},
+  author={Gong, Shansan and Li, Mukai and Feng, Jiangtao and Wu, Zhiyong and Kong, Lingpeng},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2023},
+  eprint={2210.08933},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Extends Diffusion-LM to conditional seq2seq — partitions the embedding sequence into "source" (frozen, not noised) and "target" (noised + denoised) halves; classifier-free conditional training without an auxiliary classifier.
+% RELEVANCE: For EHR, "source = demographics + chronic codes, target = future visits" is the obvious mapping; gives a principled diffusion-based replacement for PromptEHR's BART seq2seq with explicit diversity preservation (their main claimed advantage over AR baselines).
+% TAKEAWAYS:
+%   - High output diversity is a documented strength — important for prevalence matching where AR's mode-seeking hurts the tail.
+%   - Open-source at github.com/Shark-NLP/DiffuSeq.
+%   - Slower than AR at inference (full diffusion sweep) but parallelizable.
+
+@inproceedings{strudel2022sed,
+  title={Self-conditioned Embedding Diffusion for Text Generation},
+  author={Strudel, Robin and Tallec, Corentin and Altché, Florent and Du, Yilun and Ganin, Yaroslav and Mensch, Arthur and Grathwohl, Will and Savinov, Nikolay and Dieleman, Sander and Sifre, Laurent and Leblond, Rémi},
+  booktitle={arXiv preprint},
+  year={2022},
+  eprint={2211.04236},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Continuous diffusion on token embeddings with self-conditioning — at each denoising step the model also receives its own prior-step estimate of x_0 as an extra input, sharpening trajectories.
+% RELEVANCE: Self-conditioning is a near-free quality boost for embedding-space diffusion EHR; the embedding-only setup avoids the encoder-decoder complexity of LD4LG while staying continuous.
+% TAKEAWAYS:
+%   - Self-conditioning adds 10-15% training cost for substantial quality gains — standard trick to copy.
+%   - Demonstrated parity with autoregressive baselines on character-level LM.
+
+@article{dieleman2022cdcd,
+  title={Continuous Diffusion for Categorical Data},
+  author={Dieleman, Sander and Sartran, Laurent and Roshannai, Arman and Savinov, Nikolay and Ganin, Yaroslav and Richemond, Pierre H. and Doucet, Arnaud and Strudel, Robin and Dyer, Chris and Durkan, Conor and Hawthorne, Curtis and Leblond, R\'{e}mi and Grathwohl, Will and Adler, Jonas},
+  journal={arXiv preprint},
+  eprint={2211.15089},
+  year={2022}
+}
+% NOVELTY: Reframes Strudel et al.'s self-conditioned embedding diffusion under the Karras-2022 EDM framework with a learned noise schedule and time-warping; demonstrates that continuous diffusion on embeddings can match discrete approaches on text.
+% RELEVANCE: Provides the cleanest engineering recipe for "Gaussian diffusion on a categorical sequence" — directly portable to ICD-code sequences. The time-warping trick is essentially per-feature noise schedules (cf. TabDiff [shi2024tabdiff]).
+% TAKEAWAYS:
+%   - Per-token learned noise schedule is the lever for handling vocabulary frequency disparity.
+%   - EDM framework is more stable than DDPM at small batch sizes — relevant for EHR's modest dataset scale.
+
+@inproceedings{lovelace2023ld4lg,
+  title={Latent Diffusion for Language Generation},
+  author={Lovelace, Justin and Kishore, Varsha and Wan, Chao and Shekhtman, Eliot and Weinberger, Kilian Q.},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2023},
+  eprint={2212.09462},
+  archivePrefix={arXiv},
+}
+% NOVELTY: ** The right architectural template for plan3. ** Freeze a pretrained encoder-decoder LM (BART / T5 / Mistral) as a text autoencoder; train a small continuous diffusion model purely in its latent space; decode latents back to text with the frozen decoder. First paper to show latent diffusion at image-LDM scale for language.
+% RELEVANCE: ** Direct architectural recipe for plan3. ** Replace BART with PromptEHR (also BART-based!) or a small EHR-specific autoencoder; the latent space is contextualized per-patient; FK steering [singhal2025feynmankac] applies natively because the diffusion is continuous Gaussian. Outperforms prior diffusion LMs on perplexity, MAUVE, ROUGE, BLEU *and* has lower memorization (a privacy win for EHR).
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Frozen pretrained encoder-decoder + small latent-DM is dramatically cheaper to train than end-to-end text diffusion.
+%   - Compact latent (~32-128 dim per sequence position) — small enough that FK particle counts of M=64 are tractable.
+%   - Lower memorization than text-space diffusion — privacy win.
+%   - Conditional + class-conditional + seq2seq variants all demonstrated.
+%   - Open code at github.com/justinlovelace/latent-diffusion-for-language.
+
+@article{gulrajani2024plaid,
+  title={Likelihood-Based Diffusion Language Models},
+  author={Gulrajani, Ishaan and Hashimoto, Tatsunori B.},
+  journal={arXiv preprint},
+  eprint={2305.18619},
+  year={2023}
+}
+% NOVELTY: First diffusion LM (Plaid) to match autoregressive likelihood on standard benchmarks; provides tractable SDE-based NLL upper bound. Trained Plaid-1B, outperforms GPT-2 124M.
+% RELEVANCE: Proof that "continuous diffusion in learned embedding space" is a viable likelihood-competitive paradigm — addresses the most common reviewer objection ("but AR has better PPL"). Embedding dim 16 was their sweet spot, surprisingly low — informative for EHR sizing.
+% TAKEAWAYS:
+%   - Small embedding dim (~16) is best — counterintuitive but consistent across their ablations.
+%   - SDE-NLL upper bound is the right reporting format for diffusion LM perplexity.
+%   - Loss is finicky (requires dynamic batch slicing) — favor MDLM-style simplified ELBO if optimization is a concern.
+
+@inproceedings{lou2024sedd,
+  title={Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution},
+  author={Lou, Aaron and Meng, Chenlin and Ermon, Stefano},
+  booktitle={International Conference on Machine Learning (ICML) -- Best Paper},
+  year={2024},
+  eprint={2310.16834},
+  archivePrefix={arXiv},
+}
+% NOVELTY: Score Entropy Discrete Diffusion (SEDD) — generalizes score matching to discrete spaces by estimating *ratios* of categorical state probabilities; gives a Bregman-divergence-style loss that's both well-defined and competitive. Beats prior discrete LM diffusion by 25-75% perplexity and matches GPT-2.
+% RELEVANCE: The state-of-the-art discrete-diffusion baseline; for EHR, score-entropy on token-level ICD vocabularies is the cleanest non-mask-based alternative. ICML 2024 Best Paper, so reviewers will expect a comparison.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Score-entropy is to discrete diffusion what score-matching is to continuous — should become the default loss.
+%   - No temperature annealing or top-k filtering needed at inference — clean probabilistic story.
+%   - Open code at github.com/louaaron/Score-Entropy-Discrete-Diffusion.
+%   - Sampling cost is the catch — full token sweeps are slower than AR for short sequences.
+
+@inproceedings{sahoo2024mdlm,
+  title={Simple and Effective Masked Diffusion Language Models},
+  author={Sahoo, Subham Sekhar and Arriola, Marianne and Schiff, Yair and Gokaslan, Aaron and Marroquin, Edgar and Chiu, Justin T. and Rush, Alexander and Kuleshov, Volodymyr},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2024},
+  eprint={2406.07524},
+  archivePrefix={arXiv},
+}
+% NOVELTY: ** Reduces masked-diffusion ELBO to a weighted-cross-entropy mixture over different mask ratios ** — training is essentially BERT-style MLM at varied mask rates, no exotic loss. Rao-Blackwellized continuous-time ELBO gives a tighter bound than SEDD by 17% perplexity. Supports semi-autoregressive sampling of arbitrary lengths.
+% RELEVANCE: ** The cheapest path to a discrete-diffusion EHR baseline. ** Training loop is "mask k% of visit tokens, predict them" — already what PyHealth-style EHR encoders do. Powers ByteDance's Seed Diffusion (production diffusion LLM) and Nvidia's GenMol, so the recipe scales.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Loss = mean over t of weighted CE of masked positions — drop-in for any masked LM trainer.
+%   - Semi-AR sampling lets you generate variable-length patient sequences cleanly.
+%   - Pairs naturally with FK steering: twist potentials apply at each denoising step (which is just a partial unmask).
+%   - Open code at github.com/kuleshov-group/mdlm.
+
+@inproceedings{nie2025llada,
+  title={Large Language Diffusion Models ({LLaDA})},
+  author={Nie, Shen and Zhu, Fengqi and You, Zebin and Zhang, Xiaolu and Ou, Jingyang and Hu, Jun and Zhou, Jun and Lin, Yankai and Wen, Ji-Rong and Li, Chongxuan},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2025},
+  eprint={2502.09992},
+  archivePrefix={arXiv},
+}
+% NOVELTY: First 8B-parameter masked diffusion LM trained from scratch; matches LLaMA-3 8B on in-context learning and instruction-following benchmarks. Demonstrates that masked diffusion scales — was previously an open question. Notable: surpasses GPT-4o on "reversal curse" tasks (e.g., completing reversed poems).
+% RELEVANCE: Existence proof that discrete-diffusion LMs are no longer a toy paradigm — strengthens the methodological position of any 2026 EHR-DLM paper. Bidirectional context modeling is the right inductive bias for visits-with-history.
+% TAKEAWAYS:
+%   - Scale story matters — cite for the "diffusion LMs are competitive" framing.
+%   - Bidirectional decoding strength is the right reason to prefer mask-diffusion over AR for EHR sequences (visits inform each other, not just left-to-right).
+%   - Released checkpoints; could in principle fine-tune for EHR, though scale is overkill for MIMIC.
+
+@inproceedings{kallini2025freqmdlm,
+  title={Masked Diffusion Language Models with Frequency-Informed Training},
+  author={Kallini, Julie and Murty, Shikhar and Manning, Christopher D. and Potts, Christopher and Csord{\'a}s, R{\'o}bert},
+  booktitle={First BabyLM Workshop},
+  year={2025},
+  eprint={2509.05056},
+  archivePrefix={arXiv},
+}
+% NOVELTY: ** Directly addresses the long-tail token problem in MDLM training. ** Modifies the MDLM masking rate per-token by token frequency — rare tokens are masked + predicted more often, weighted in the NELBO objective. Explores two-mode noise schedules and rare-token-weighted reconstruction losses. Stays within the MDLM ELBO framework so theoretical validity is preserved.
+% RELEVANCE: ** The single most directly relevant paper for the rare-ICD-code problem in plan3. ** Treats "rare token" as a first-class object during diffusion training; ICD codes ARE the rare tokens we care about. Competitive with hybrid AR-MLM baselines on BabyLM, which is a data-restricted regime analogous to MIMIC.
+% TAKEAWAYS: [HIGH-LEVERAGE]
+%   - Per-token frequency-weighted masking IS the training-time tail intervention — strictly more principled than logit adjustment [menon2021logitadj] because it's baked into the NELBO.
+%   - Compatible with the MDLM simplified-ELBO loss — small implementation change.
+%   - Pairs naturally with inference-time FK steering: training-time tail-weighting + inference-time tail-tilting.
+%   - Pre-print is recent (Sept 2025); plan3 can cite as the closest direct comparator.
+
+% ===== plan4 near-neighbors (added 2026-06-06 for the calibrated-guidance paper §1.5) =====
+@article{smith2026cgm,
+  title={Calibrating Generative Models to Distributional Constraints},
+  author={Smith and Diamant and Trippe},
+  journal={arXiv preprint arXiv:2510.10020},
+  note={ICML 2026},
+  year={2026}
+}
+@inproceedings{kim2023discguidance,
+  title={Refining Generative Process with Discriminator Guidance in Score-based Diffusion Models},
+  author={Kim, Dongjun and Kim, Yeongmin and Kwon, Se Jung and Kang, Wanmo and Moon, Il-Chul},
+  booktitle={International Conference on Machine Learning (ICML)},
+  note={arXiv:2211.17091},
+  year={2023}
+}
+@inproceedings{fairgen2025,
+  title={FairGen: Controlling Sensitive Attributes for Fair Generations in Diffusion Models via Adaptive Latent Guidance},
+  author={Kang, Mintong and Bannihatti Kumar, Vinayshekhar and Roy, Shamik and Kumar, Abhishek and Khosla, Sopan and Narayanaswamy, Balakrishnan Murali and Gangadharaiah, Rashmi},
+  booktitle={Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  note={arXiv:2503.01872},
+  year={2025}
+}
+@article{borysov2019population,
+  title={Scalable Population Synthesis with Deep Generative Modeling},
+  author={Borysov, Stanislav S. and Rich, Jeppe and Pereira, Francisco C.},
+  journal={Transportation Research Part C: Emerging Technologies},
+  volume={106},
+  pages={73--97},
+  note={arXiv:1808.06910},
+  year={2019}
+}
+@article{andrieu2008adaptive,
+  title={A Tutorial on Adaptive {MCMC}},
+  author={Andrieu, Christophe and Thoms, Johannes},
+  journal={Statistics and Computing},
+  volume={18},
+  number={4},
+  pages={343--373},
+  year={2008}
+}
+@article{meister2024distributional,
+  title={Benchmarking Distributional Alignment of Large Language Models},
+  author={Meister, Nicole and Guestrin, Carlos and Hashimoto, Tatsunori},
+  journal={arXiv preprint arXiv:2411.05403},
+  year={2024}
+}
+@inproceedings{basu2021mirostat,
+  title={Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity},
+  author={Basu, Sourya and Ramachandran, Govardana Sachitanandam and Keskar, Nitish Shirish and Varshney, Lav R.},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  note={arXiv:2007.14966},
+  year={2021}
+}
+@inproceedings{khalifa2021gdc,
+  title={A Distributional Approach to Controlled Text Generation},
+  author={Khalifa, Muhammad and Elsahar, Hady and Dymetman, Marc},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  note={arXiv:2012.11635},
+  year={2021}
+}
+@inproceedings{korbak2022dpg,
+  title={On Reinforcement Learning and Distribution Matching for Fine-Tuning Language Models with no Catastrophic Forgetting},
+  author={Korbak, Tomasz and Elsahar, Hady and Kruszewski, German and Dymetman, Marc},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  note={arXiv:2206.00761},
+  year={2022}
+}
+@inproceedings{lin2025rltf,
+  title={Synthetic Electronic Health Record Generation of Rare Disease With Reinforcement Learning},
+  author={Lin, Xiaofeng and Han, Jun and Emami, Melika and Hill, Brian L. and Tillman, Robert E.},
+  booktitle={AAAI 2025 Workshop on GenAI for Health (GenAI4Health)},
+  year={2025}
+}
+% RELEVANCE: ** Closest DOMAIN prior art ** — also attacks the rare-disease tail of synthetic
+% EHR, but by DPO-fine-tuning an autoregressive generator (CHIRon; HALO/LSTM baselines) one
+% checkpoint PER target code, boost-direction only, on a per-code conditional P(target|context).
+% Our delta: training-free, closed-loop on the full measured population marginal, signed (also
+% suppresses the over-emitted tail). Added 2026-06-13 as the RLTF baseline + related-work cite.
+
+% --- IPF / Sinkhorn / Schrodinger-bridge ancestors (added for the related-work IPF framing) ---
+@article{deming1940ipf,
+  title={On a least squares adjustment of a sampled frequency table when the expected marginal totals are known},
+  author={Deming, W. Edwards and Stephan, Frederick F.},
+  journal={The Annals of Mathematical Statistics},
+  volume={11},
+  number={4},
+  pages={427--444},
+  year={1940},
+  publisher={Institute of Mathematical Statistics}
+}
+
+@article{sinkhorn1967concerning,
+  title={Concerning nonnegative matrices and doubly stochastic matrices},
+  author={Sinkhorn, Richard and Knopp, Paul},
+  journal={Pacific Journal of Mathematics},
+  volume={21},
+  number={2},
+  pages={343--348},
+  year={1967}
+}
+
+@inproceedings{debortoli2021diffusionsb,
+  title={Diffusion {Schr\"odinger} bridge with applications to score-based generative modeling},
+  author={De Bortoli, Valentin and Thornton, James and Heng, Jeremy and Doucet, Arnaud},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  year={2021}
+}

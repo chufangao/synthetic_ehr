@@ -197,6 +197,264 @@ def _fit_multihot_vocab(
     return vocab, token_to_idx, f_multi
 
 
+def _visit_code_count_pool(
+    df: pd.DataFrame, multicat_cols: List[str], token_to_idx: dict
+) -> Tensor:
+    """Per-visit in-vocabulary code-set sizes, for count-matched decoding.
+
+    Returns a 1-D LongTensor with one entry per *non-empty* training visit
+    (empty visits carry no information for a "how many codes to emit" prior and
+    would only re-inject the degenerate empty-visit mode). Duplicated codes in
+    a cell are de-duplicated, matching the dense multi-hot target built in
+    `_compute_vae_loss` (scatter_add_ then clamp(max=1)).
+    """
+    col = multicat_cols[0]
+    counts = []
+    for cell in df[col]:
+        if cell is None:
+            continue
+        n = len({v for v in cell if v in token_to_idx})
+        if n > 0:
+            counts.append(n)
+    if not counts:
+        counts = [1]
+    return torch.tensor(counts, dtype=torch.long)
+
+
+# Training objectives for the factorized multi-hot head.
+#   "focal"         — legacy default: sigmoid focal loss (Lin et al.), the
+#                     objective every published run of this port used. Focal is
+#                     NOT a proper scoring rule: the (1-p_t)^gamma modulation
+#                     re-weights each cell by a function of its own predicted
+#                     probability, so the population optimum is the root of a
+#                     transcendental equation with no closed form and no
+#                     invertible link to the true probability. Empirically at
+#                     V=6,519 / 11.82 codes-per-visit it compresses the fitted
+#                     probabilities into roughly [0.013, 0.35] and inflates
+#                     sum_v p_v by ~17x. Its *ranking* is fine; its
+#                     probabilities are not, which is why plain Bernoulli
+#                     decoding of a focal head emits ~200 codes/visit.
+#   "bce_posweight" — BCEWithLogits with a positive-class weight `w`. Also not
+#                     a proper scoring rule, but — unlike focal — its distortion
+#                     is an exactly-known constant shift in LOGIT space:
+#                         argmin_z E[-w*y*log s(z) - (1-y)*log(1-s(z))]
+#                             =>  s(z*) = w*q / (w*q + 1 - q)
+#                             =>  z*    = logit(q) + log(w)
+#                     for any true cell probability q. So training with `w`
+#                     and subtracting `log(w)` from the logits at decode time
+#                     recovers a calibrated Bernoulli head in closed form. The
+#                     offset is a *training constant* (a hyperparameter fixed
+#                     before the first gradient step), not a sampling-time data
+#                     statistic — which is the whole point: unlike
+#                     `multihot_decode="topk_matched"`, no per-visit code-count
+#                     information is injected at sampling time, so the model
+#                     itself decides both which codes and how many.
+_MULTIHOT_LOSS_MODES = ("focal", "bce_posweight")
+
+# How the positive-class weight `w` for `multihot_loss="bce_posweight"` is
+# derived from the training multi-hot targets. All schemes yield a weight whose
+# log is subtracted from the logits at decode time (see `_decode_multihot`'s
+# `logit_offset`), so all of them stay exactly invertible.
+#
+#   "global"          — DEFAULT. One scalar w = N_neg / N_pos over all real
+#                       (visit x code) cells. At MIMIC-3 (V=6,519 codes, 11.82
+#                       codes/visit, per-code positive rate 0.001813) this is
+#                       w ~ 551, i.e. total positive and negative gradient mass
+#                       are balanced 50/50 — the effect focal loss was reaching
+#                       for, obtained instead with a proper-up-to-a-known-shift
+#                       objective. Two properties make it the default:
+#                       (a) the debias term log(w) is a SINGLE number, so the
+#                           inverse map is one scalar subtraction and there is
+#                           nothing per-code to estimate badly;
+#                       (b) a constant logit shift is strictly monotone and
+#                           identical for every code, so it cannot reorder the
+#                           head's per-code prevalence ranking — the one part
+#                           of the focal head that already worked is preserved
+#                           bit-for-bit in the ordering sense.
+#   "sqrt_global"     — w = sqrt(N_neg / N_pos) (~23.5 on MIMIC-3). A milder
+#                       rebalance for the case where "global" over-drives the
+#                       head (typical code sits at p ~ 0.5 pre-debias under
+#                       "global", vs p ~ 0.04 here). Same one-scalar inverse.
+#   "per_code_capped" — w_v = clip(n_neg_v / n_pos_v, 1, cap), capped by default
+#                       at the "global" ratio. Uncapped per-code weights are the
+#                       obvious textbook choice and are a trap at V=6.5k with a
+#                       long tail: a code seen once in 47k visits gets
+#                       w_v ~ 4.7e4 (log-offset ~ 10.8), estimated from a single
+#                       positive, and full per-code balancing makes a
+#                       once-observed code contribute as much gradient mass as
+#                       a code in 30% of visits — which is precisely the signal
+#                       the per-code prevalence metric measures. Capping at the
+#                       global ratio means no code is boosted harder than under
+#                       "global" while the frequent head of the vocabulary is
+#                       boosted less; offered for ablation, not as the default.
+#   "none"            — w = 1, i.e. plain BCE. A proper scoring rule with a
+#                       zero debias offset, and the honest control: it is
+#                       calibrated by construction but, at a 0.0018 positive
+#                       rate, 99.8% of the gradient mass is negatives and the
+#                       head tends to collapse onto the marginal.
+_MULTIHOT_POS_WEIGHT_SCHEMES = ("global", "sqrt_global", "per_code_capped", "none")
+
+
+def _multihot_pos_weight(
+    X_multi: Tensor,
+    lens: List[int],
+    n_multi_cats: int,
+    scheme: str = "global",
+    cap: Optional[float] = None,
+    chunk: int = 4096,
+) -> Tuple[Tensor, Tensor, dict]:
+    """Derive the `bce_posweight` positive-class weight from training targets.
+
+    Counts positives exactly the way `_compute_vae_loss` builds its dense
+    target — de-duplicated per cell (scatter_add_ then clamp(max=1)) and over
+    REAL rows only (padding replicates the last real visit, so counting padded
+    cells would over-weight patients with few visits).
+
+    Returns ``(pos_weight, logit_offset, stats)``:
+      * ``pos_weight``   — float tensor broadcastable against (B, L, V) logits:
+                           shape ``()`` for the scalar schemes, ``(V,)`` for
+                           ``per_code_capped``.
+      * ``logit_offset`` — ``log(pos_weight)``, the exact quantity to subtract
+                           from the head's logits to undo the tilt.
+      * ``stats``        — dict of diagnostics for logging / the checkpoint.
+    """
+    if scheme not in _MULTIHOT_POS_WEIGHT_SCHEMES:
+        raise ValueError(
+            f"multihot_pos_weight must be one of {_MULTIHOT_POS_WEIGHT_SCHEMES}, "
+            f"got {scheme!r}"
+        )
+    if n_multi_cats <= 0 or X_multi.numel() == 0 or X_multi.shape[-1] == 0:
+        raise ValueError("_multihot_pos_weight requires a non-empty multi-hot target")
+
+    L = X_multi.shape[1]
+    lens_t = torch.as_tensor(list(lens), dtype=torch.long)
+    real = torch.arange(L).unsqueeze(0) < lens_t.unsqueeze(1)   # (N, L)
+    idx = X_multi[real]                                         # (n_cells, f_multi)
+    n_cells = int(idx.shape[0])
+
+    pos = torch.zeros(n_multi_cats, dtype=torch.float64)
+    for s in range(0, n_cells, max(1, chunk)):
+        blk = idx[s : s + chunk]
+        valid = (blk != -1).float()
+        dense = torch.zeros(blk.shape[0], n_multi_cats)
+        dense.scatter_add_(1, blk.clamp(min=0), valid)
+        pos += dense.clamp(max=1.0).sum(0).double()
+
+    n_pos_total = float(pos.sum())
+    n_cell_codes = float(n_cells) * float(n_multi_cats)
+    if n_pos_total <= 0 or n_cells == 0:
+        w_global = 1.0
+    else:
+        w_global = (n_cell_codes - n_pos_total) / n_pos_total
+
+    if scheme == "none":
+        pos_weight = torch.tensor(1.0, dtype=torch.float32)
+    elif scheme == "global":
+        w = w_global if cap is None else min(w_global, float(cap))
+        pos_weight = torch.tensor(max(w, 1.0), dtype=torch.float32)
+    elif scheme == "sqrt_global":
+        w = math.sqrt(w_global)
+        if cap is not None:
+            w = min(w, float(cap))
+        pos_weight = torch.tensor(max(w, 1.0), dtype=torch.float32)
+    else:  # "per_code_capped"
+        cap_v = float(cap) if cap is not None else max(w_global, 1.0)
+        n_neg_v = float(n_cells) - pos
+        w_v = n_neg_v / pos.clamp(min=1.0)
+        # Codes never observed on a real row cannot be balanced; pin them at the
+        # cap so they are treated like the rarest observed code rather than
+        # dividing by zero.
+        w_v = torch.where(pos > 0, w_v, torch.full_like(w_v, cap_v))
+        pos_weight = w_v.clamp(min=1.0, max=cap_v).float()
+
+    logit_offset = torch.log(pos_weight.clamp_min(1e-12))
+    stats = {
+        "scheme": scheme,
+        "cap": None if cap is None else float(cap),
+        "n_real_cells": n_cells,
+        "n_pos_total": n_pos_total,
+        "n_codes": int(n_multi_cats),
+        "codes_per_cell": (n_pos_total / n_cells) if n_cells else 0.0,
+        "positive_rate": (n_pos_total / n_cell_codes) if n_cell_codes else 0.0,
+        "w_global": w_global,
+        "pos_weight_mean": float(pos_weight.float().mean()),
+        "pos_weight_min": float(pos_weight.float().min()),
+        "pos_weight_max": float(pos_weight.float().max()),
+        "logit_offset_mean": float(logit_offset.float().mean()),
+        "n_codes_unobserved": int((pos <= 0).sum()),
+    }
+    return pos_weight, logit_offset, stats
+
+
+# Decoding rules for the factorized ("focal") multi-hot head at sampling time.
+#   "threshold"    — legacy: emit code v iff sigmoid(logit_v) > 0.5.  With
+#                    V ≈ 7k codes and ≈ 11 positives per visit the per-code
+#                    positive rate is ≈ 0.0016, so a sane model's per-code
+#                    probabilities almost never cross 0.5 and the decoded set
+#                    is empty for the large majority of visits.  Kept as the
+#                    default so previously-published runs stay reproducible.
+#   "bernoulli"    — sample each code independently from Bernoulli(sigmoid).
+#                    Faithful to the head's generative semantics, but exposes
+#                    the focal-loss calibration bias (probabilities are pulled
+#                    toward the middle, so the expected count is far too high).
+#   "topk_matched" — draw k from the empirical per-visit code-count
+#                    distribution of the training data, then take the k codes
+#                    with the highest (optionally Gumbel-perturbed) logits.
+#                    Uses only the head's *ranking*, which is the part of a
+#                    focal-trained head that is actually well-behaved.
+_MULTIHOT_DECODE_MODES = ("threshold", "bernoulli", "topk_matched")
+
+
+def _decode_multihot(
+    logits: Tensor,
+    mode: str,
+    count_pool: Optional[Tensor] = None,
+    temperature: float = 0.35,
+    logit_offset: Optional[Tensor] = None,
+) -> Tensor:
+    """Turn (B, L, V) multi-hot logits into a (B, L, V) bool active-code mask.
+
+    ``logit_offset`` (scalar or per-code, broadcast over the last axis) is
+    SUBTRACTED from the logits first. It carries the exact analytic inverse of
+    the `bce_posweight` tilt, ``log(pos_weight)`` — see `_MULTIHOT_LOSS_MODES`.
+    It is a constant fixed at training time, not a sampling-time statistic of
+    the data. ``None`` (the focal path) leaves the logits untouched.
+    """
+    if mode not in _MULTIHOT_DECODE_MODES:
+        raise ValueError(
+            f"multihot_decode must be one of {_MULTIHOT_DECODE_MODES}, got {mode!r}"
+        )
+    if logit_offset is not None:
+        logits = logits - logit_offset.to(device=logits.device, dtype=logits.dtype)
+    if mode == "threshold":
+        return torch.sigmoid(logits) > 0.5
+    if mode == "bernoulli":
+        p = torch.sigmoid(logits)
+        return torch.rand_like(p) < p
+    if count_pool is None or count_pool.numel() == 0:
+        raise ValueError("multihot_decode='topk_matched' requires a code-count pool")
+
+    B, L, V = logits.shape
+    flat = logits.reshape(B * L, V)
+    pool = count_pool.to(flat.device)
+    k = pool[torch.randint(pool.numel(), (B * L,), device=flat.device)]
+    k = k.clamp(min=1, max=V)
+    if temperature > 0:
+        # Gumbel-perturbed top-k == sampling k codes without replacement from
+        # softmax(logits / temperature). temperature → 0 recovers a hard top-k;
+        # larger temperature trades ranking fidelity for code diversity.
+        u = torch.rand_like(flat).clamp(1e-9, 1.0 - 1e-9)
+        scores = flat / temperature - torch.log(-torch.log(u))
+    else:
+        scores = flat
+    k_max = int(k.max().item())
+    top_idx = scores.topk(k_max, dim=-1).indices               # (N, k_max)
+    keep = torch.arange(k_max, device=flat.device).unsqueeze(0) < k.unsqueeze(1)
+    active = torch.zeros(B * L, V, dtype=torch.bool, device=flat.device)
+    active.scatter_(1, top_idx, keep)
+    return active.view(B, L, V)
+
+
 def _fit_preprocessors(
     df: pd.DataFrame,
     num_cols: List[str],
@@ -1204,6 +1462,8 @@ def _compute_vae_loss(
     multihot_loss_weight: float = 5.0,
     focal_alpha: float = 0.25,
     focal_gamma: float = 2.0,
+    multihot_loss: str = "focal",
+    multihot_pos_weight: Optional[Tensor] = None,
     ar_head: Optional[nn.Module] = None,
     ar_ctx: Optional[Tensor] = None,
 ) -> Tuple[Tensor, Tensor, Tensor]:
@@ -1240,7 +1500,28 @@ def _compute_vae_loss(
     inflate the denominator; (c) the multi-hot term is summed in with its own
     ``multihot_loss_weight`` instead of being averaged together with the small-
     cardinality CE columns at equal weight.
+
+    ``multihot_loss="bce_posweight"`` swaps the focal term for
+    ``BCEWithLogits(pos_weight=multihot_pos_weight)`` — see
+    `_MULTIHOT_LOSS_MODES` for why (focal is not a proper scoring rule; the
+    pos-weighted BCE is proper up to an exactly-known constant logit offset
+    ``log(pos_weight)``, which `_decode_multihot` subtracts back off).
+
+    Reduction differs between the two by design. Focal keeps the historical
+    masked-mean over ``real_cells * V``. The pos-weighted BCE divides by the
+    *weight mass actually applied* — ``sum over real cells of
+    (pos_weight*target + (1-target))`` — i.e. it is a weighted MEAN of per-cell
+    BCE values, the same convention `nn.CrossEntropyLoss(weight=...)` uses with
+    ``reduction='mean'``. Without it the term would scale with ``pos_weight``
+    itself (~551x on MIMIC-3) and silently swamp every other head. The
+    normaliser does not depend on the logits, so it rescales the objective by a
+    positive constant and leaves the population optimum — and therefore the
+    ``log(pos_weight)`` inverse — exactly intact.
     """
+    if multihot_loss not in _MULTIHOT_LOSS_MODES:
+        raise ValueError(
+            f"multihot_loss must be one of {_MULTIHOT_LOSS_MODES}, got {multihot_loss!r}"
+        )
     mask = (x_cat[:, :, 0] != 1).float()  # (B, L) — 1.0 on real rows
     has_num = x_num.shape[-1] > 0
     n_recon_cat = len(recon_cat)
@@ -1302,11 +1583,26 @@ def _compute_vae_loss(
                     target.scatter_add_(dim=-1, index=safe_idx, src=valid)
                     target = target.clamp(max=1.0)
                     m = mask.unsqueeze(-1)  # (B, L, 1)
-                    focal_per_cell = _sigmoid_focal_loss(
-                        logits, target, alpha=focal_alpha, gamma=focal_gamma
-                    )  # (B, L, n_multi_cats)
-                    denom = mask.sum().clamp_min(1.0) * logits.shape[-1]
-                    multi_loss = (focal_per_cell * m).sum() / denom
+                    if multihot_loss == "bce_posweight":
+                        pw = multihot_pos_weight
+                        if pw is None:
+                            pw = torch.ones((), device=logits.device)
+                        pw = pw.to(device=logits.device, dtype=logits.dtype)
+                        per_cell = F.binary_cross_entropy_with_logits(
+                            logits, target, pos_weight=pw, reduction="none"
+                        )  # (B, L, n_multi_cats)
+                        # Weighted MEAN: divide by the weight mass, not the raw
+                        # cell count (see the docstring). Constant w.r.t. logits.
+                        w_mass = (
+                            ((pw * target + (1.0 - target)) * m).sum().clamp_min(1.0)
+                        )
+                        multi_loss = (per_cell * m).sum() / w_mass
+                    else:
+                        focal_per_cell = _sigmoid_focal_loss(
+                            logits, target, alpha=focal_alpha, gamma=focal_gamma
+                        )  # (B, L, n_multi_cats)
+                        denom = mask.sum().clamp_min(1.0) * logits.shape[-1]
+                        multi_loss = (focal_per_cell * m).sum() / denom
                 continue
             if idx > 0:
                 preds = logits * mask.unsqueeze(-1)
@@ -1772,6 +2068,11 @@ def run(
     ar_multihot_head: bool = False,
     ar_max_codes_per_visit: int = 32,
     finetune_after_load: bool = False,
+    multihot_decode: str = "threshold",
+    multihot_topk_temperature: float = 0.35,
+    multihot_loss: str = "focal",
+    multihot_pos_weight: str = "global",
+    multihot_pos_weight_cap: Optional[float] = None,
 ) -> pd.DataFrame:
     """Port of the tabsyn_seq_contra sequential tabular synthesizer.
 
@@ -1779,6 +2080,31 @@ def run(
     identifying each sequence and its row ordering. Returns a long-form
     DataFrame with the same columns and `n_sequences * max_seq_len` rows.
     Each generated sequence has its own unique value in `sequence_key`.
+
+    `multihot_decode` selects how the factorized ("focal") multi-hot head turns
+    logits into a code set at sampling time — "threshold" (legacy default,
+    sigmoid > 0.5), "bernoulli", or "topk_matched" (count-matched top-k, see
+    `_MULTIHOT_DECODE_MODES`); `multihot_topk_temperature` is the Gumbel
+    temperature used by "topk_matched" (0 = hard top-k). Both are ignored when
+    `ar_multihot_head=True`, which decodes autoregressively with its own EOC
+    stop token.
+
+    `multihot_loss` selects the multi-hot TRAINING objective — "focal" (legacy
+    default, used by every published run) or "bce_posweight" (see
+    `_MULTIHOT_LOSS_MODES`). `multihot_pos_weight` names the scheme used to
+    derive the positive-class weight (see `_MULTIHOT_POS_WEIGHT_SCHEMES`;
+    default "global"), and `multihot_pos_weight_cap` optionally overrides that
+    scheme's cap. Under "bce_posweight" the constant `log(pos_weight)` is stored
+    with the model and subtracted from the logits at decode time, so
+    `multihot_decode="bernoulli"` samples from *calibrated* per-code
+    probabilities with no sampling-time data statistic injected — the model
+    itself decides both which codes and how many.
+
+    NOTE: `multihot_loss_weight` was tuned against the focal term's magnitude
+    (~0.13 at initialisation on MIMIC-3; times the default 5.0 => ~0.65). The
+    weighted-mean pos-weighted BCE term starts at log 2 = 0.69 by construction,
+    so `multihot_loss_weight=1.0` is the magnitude-matched setting when
+    swapping the objective. It is NOT changed automatically — pass it.
     """
     del n_iter
 
@@ -1796,6 +2122,32 @@ def run(
             raise ValueError(f"multicat col {c!r} collides with another role")
     if diff_method not in ("edm", "fm"):
         raise ValueError(f"diff_method must be 'edm' or 'fm', got {diff_method!r}")
+    if multihot_decode not in _MULTIHOT_DECODE_MODES:
+        raise ValueError(
+            f"multihot_decode must be one of {_MULTIHOT_DECODE_MODES}, "
+            f"got {multihot_decode!r}"
+        )
+    if multihot_loss not in _MULTIHOT_LOSS_MODES:
+        raise ValueError(
+            f"multihot_loss must be one of {_MULTIHOT_LOSS_MODES}, "
+            f"got {multihot_loss!r}"
+        )
+    if multihot_pos_weight not in _MULTIHOT_POS_WEIGHT_SCHEMES:
+        raise ValueError(
+            f"multihot_pos_weight must be one of {_MULTIHOT_POS_WEIGHT_SCHEMES}, "
+            f"got {multihot_pos_weight!r}"
+        )
+    if multihot_pos_weight_cap is not None and multihot_pos_weight_cap < 1.0:
+        raise ValueError(
+            f"multihot_pos_weight_cap must be >= 1.0, got {multihot_pos_weight_cap!r}"
+        )
+
+    # Positive-class weight (and its exact decode-time inverse) for
+    # multihot_loss="bce_posweight". Stays None on the focal path, which leaves
+    # every existing run bit-for-bit unchanged.
+    mh_pos_weight: Optional[Tensor] = None
+    mh_logit_offset: Optional[Tensor] = None
+    mh_pos_weight_stats: Optional[dict] = None
 
     _set_seed(random_state)
     dev = _resolve_device(device)
@@ -1827,6 +2179,22 @@ def run(
         train_z_norm = ckpt["train_z_norm"]
         diff_method = ckpt["diff_method"]
         ba = ckpt["build_args"]
+        # bce_posweight checkpoints carry their own debias offset; focal
+        # checkpoints (every previously-saved one) have neither key and
+        # decode with logit_offset=None exactly as before.
+        _saved_pw = ckpt.get("multihot_pos_weight_vec")
+        _saved_off = ckpt.get("multihot_logit_offset")
+        if _saved_pw is not None:
+            mh_pos_weight = _saved_pw.to(dev)
+        if _saved_off is not None:
+            mh_logit_offset = _saved_off.to(dev)
+        mh_pos_weight_stats = ckpt.get("multihot_pos_weight_stats")
+        if mh_logit_offset is not None:
+            print(
+                f"  [ckpt] multihot_loss={ckpt.get('multihot_loss', 'focal')!r} "
+                f"logit_offset mean={float(mh_logit_offset.float().mean()):.3f}",
+                flush=True,
+            )
         num_multihot_layers_loaded = ba["num_layers"] if len_multihot_features > 0 else 0
         # AR head flags come from caller's run() kwargs, not from the saved
         # build_args — we want the option to add an AR head on top of an
@@ -1895,6 +2263,29 @@ def run(
                 multi_token_to_idx=multi_token_to_idx, f_multi=f_multi,
             )
 
+            if (
+                multihot_loss == "bce_posweight"
+                and n_multi_cats > 0
+                and X_multi_ft.shape[-1] > 0
+                and mh_pos_weight is None
+                and not ar_mh_load
+            ):
+                # Fine-tuning a focal checkpoint under the new objective: the
+                # weight has to be derived here, from the same tensors the
+                # fine-tune loop trains on.
+                _pw, _off, mh_pos_weight_stats = _multihot_pos_weight(
+                    X_multi_ft, lens_ft, n_multi_cats,
+                    scheme=multihot_pos_weight, cap=multihot_pos_weight_cap,
+                )
+                mh_pos_weight = _pw.to(dev)
+                mh_logit_offset = _off.to(dev)
+                print(
+                    f"  [mh-loss] bce_posweight scheme={multihot_pos_weight} "
+                    f"w_global={mh_pos_weight_stats['w_global']:.1f} "
+                    f"logit_offset_mean={mh_pos_weight_stats['logit_offset_mean']:.3f}",
+                    flush=True,
+                )
+
             vae_optim_ft = torch.optim.AdamW(
                 model.parameters(), lr=vae_lr, weight_decay=vae_weight_decay
             )
@@ -1945,6 +2336,8 @@ def run(
                         x_multi=x_multi_in, n_multi_cats=n_multi_cats,
                         multihot_loss_weight=multihot_loss_weight,
                         focal_alpha=focal_alpha, focal_gamma=focal_gamma,
+                        multihot_loss=multihot_loss,
+                        multihot_pos_weight=mh_pos_weight,
                         ar_head=ar_head_ft, ar_ctx=ar_ctx_ft,
                     )
                     if use_contrastive and bn.shape[0] > 1:
@@ -2041,7 +2434,33 @@ def run(
             f_multi=f_multi,
         )
         d_numerical = len(num_cols)
-    
+
+        if (
+            multihot_loss == "bce_posweight"
+            and n_multi_cats > 0
+            and X_multi.shape[-1] > 0
+            and not ar_multihot_head
+        ):
+            _pw, _off, mh_pos_weight_stats = _multihot_pos_weight(
+                X_multi, lens, n_multi_cats,
+                scheme=multihot_pos_weight, cap=multihot_pos_weight_cap,
+            )
+            mh_pos_weight = _pw.to(dev)
+            mh_logit_offset = _off.to(dev)
+            print(
+                f"  [mh-loss] bce_posweight scheme={multihot_pos_weight} "
+                f"cells={mh_pos_weight_stats['n_real_cells']} "
+                f"codes/cell={mh_pos_weight_stats['codes_per_cell']:.2f} "
+                f"pos_rate={mh_pos_weight_stats['positive_rate']:.5f} "
+                f"w_global={mh_pos_weight_stats['w_global']:.1f} "
+                f"pos_weight[min/mean/max]="
+                f"{mh_pos_weight_stats['pos_weight_min']:.1f}/"
+                f"{mh_pos_weight_stats['pos_weight_mean']:.1f}/"
+                f"{mh_pos_weight_stats['pos_weight_max']:.1f} "
+                f"logit_offset_mean={mh_pos_weight_stats['logit_offset_mean']:.3f}",
+                flush=True,
+            )
+
         # Note: no whole-tensor pin_memory() here — DataLoader(pin_memory=use_cuda)
         # pins each batch at fetch time, which is the scalable pattern. Pinning
         # the full X_num/X_cat/X_multi would lock multi-GB of RAM on MIMIC-3-size
@@ -2118,6 +2537,8 @@ def run(
                     x_multi=x_multi_in, n_multi_cats=n_multi_cats,
                     multihot_loss_weight=multihot_loss_weight,
                     focal_alpha=focal_alpha, focal_gamma=focal_gamma,
+                    multihot_loss=multihot_loss,
+                    multihot_pos_weight=mh_pos_weight,
                     ar_head=ar_head_t, ar_ctx=ar_ctx_t,
                 )
                 if use_contrastive and bn.shape[0] > 1:
@@ -2260,6 +2681,17 @@ def run(
                 "D_lat": D_lat,
                 "mean": mean,
                 "train_z_norm": train_z_norm,
+                # Multi-hot objective + its exact decode-time inverse. Absent
+                # from every pre-existing checkpoint; readers must use .get().
+                "multihot_loss": multihot_loss,
+                "multihot_pos_weight_scheme": multihot_pos_weight,
+                "multihot_pos_weight_vec": (
+                    None if mh_pos_weight is None else mh_pos_weight.detach().cpu()
+                ),
+                "multihot_logit_offset": (
+                    None if mh_logit_offset is None else mh_logit_offset.detach().cpu()
+                ),
+                "multihot_pos_weight_stats": mh_pos_weight_stats,
                 "build_args": {
                     "num_layers": num_layers, "d_token": d_token,
                     "d_model": d_model, "d_embed": d_embed, "n_head": n_head,
@@ -2282,6 +2714,31 @@ def run(
     seed_latents_dev = (
         train_z_norm.to(dev) if latent_seed_strength > 0.0 else None
     )
+
+    # Count-matched decoding for the factorized head needs the empirical
+    # per-visit code-count distribution. It is a *training-set* statistic
+    # (same status as the preprocessors), computed straight off `df` so it
+    # works identically on the train-from-scratch and load-checkpoint paths.
+    code_count_pool: Optional[Tensor] = None
+    if (
+        multihot_decode == "topk_matched"
+        and multicat_cols
+        and not getattr(model.Reconstructor, "ar_multihot_head", False)
+    ):
+        code_count_pool = _visit_code_count_pool(df, multicat_cols, multi_token_to_idx)
+        print(
+            f"  [decode] multihot_decode=topk_matched  temperature="
+            f"{multihot_topk_temperature}  count-pool n={code_count_pool.numel()} "
+            f"mean={code_count_pool.float().mean():.2f}",
+            flush=True,
+        )
+    if mh_logit_offset is not None:
+        print(
+            f"  [decode] multihot_loss=bce_posweight  debias logit_offset "
+            f"mean={float(mh_logit_offset.float().mean()):.3f} "
+            f"(shape={tuple(mh_logit_offset.shape)}) subtracted before decode",
+            flush=True,
+        )
 
     syn_num_parts: List[np.ndarray] = []
     syn_cat_parts: List[np.ndarray] = []
@@ -2312,7 +2769,9 @@ def run(
 
             # Split heads: recon_cat[0] = END (per-timestep end-of-sequence flag);
             #              recon_cat[1:1+n_reg] = regular cats (argmax);
-            #              recon_cat[-1] = multi-hot logits (sigmoid > 0.5) if enabled.
+            #              recon_cat[-1] = multi-hot logits, decoded per
+            #                              `multihot_decode` (see
+            #                              `_MULTIHOT_DECODE_MODES`) if enabled.
             end_pred = recon_cat[0].argmax(dim=-1).bool()  # (b, L) — True at pad
             syn_end_parts.append(end_pred.detach().cpu().numpy())
             n_reg = len(cat_cols)
@@ -2333,9 +2792,14 @@ def run(
                     syn_multi_parts.append(multi_active.detach().cpu().numpy())
                 else:
                     multi_logits = recon_cat[-1]  # (b, L, n_multi_cats)
-                    syn_multi_parts.append(
-                        (torch.sigmoid(multi_logits) > 0.5).detach().cpu().numpy()
+                    multi_active = _decode_multihot(
+                        multi_logits,
+                        mode=multihot_decode,
+                        count_pool=code_count_pool,
+                        temperature=multihot_topk_temperature,
+                        logit_offset=mh_logit_offset,
                     )
+                    syn_multi_parts.append(multi_active.detach().cpu().numpy())
             remaining -= b
 
     syn_num = (

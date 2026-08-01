@@ -1,0 +1,83 @@
+{
+  "mimic": {
+    "n_test": 1000,
+    "floor": 0.0005,
+    "strata": {
+      "bot1": {
+        "n_codes": 65,
+        "train_prev_max": 2.8048130592096036e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9538461538461539
+      },
+      "bot5": {
+        "n_codes": 325,
+        "train_prev_max": 2.8048130592096036e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9569230769230769
+      },
+      "bot25": {
+        "n_codes": 1629,
+        "train_prev_max": 5.609626118419207e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9680785758133824
+      }
+    }
+  },
+  "eicu": {
+    "n_test": 1000,
+    "floor": 0.0005,
+    "strata": {
+      "bot1": {
+        "n_codes": 9,
+        "train_prev_max": 8.494156020657787e-06,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.0,
+        "frac_test_below_floor": 1.0
+      },
+      "bot5": {
+        "n_codes": 47,
+        "train_prev_max": 1.6988312041315574e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.0,
+        "frac_test_below_floor": 1.0
+      },
+      "bot25": {
+        "n_codes": 235,
+        "train_prev_max": 8.494156020657788e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9787234042553191
+      }
+    }
+  },
+  "mimic_iv": {
+    "n_test": 1000,
+    "floor": 0.0005,
+    "strata": {
+      "bot1": {
+        "n_codes": 91,
+        "train_prev_max": 7.684268764984324e-06,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.989010989010989
+      },
+      "bot5": {
+        "n_codes": 457,
+        "train_prev_max": 7.684268764984324e-06,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9934354485776805
+      },
+      "bot25": {
+        "n_codes": 2286,
+        "train_prev_max": 2.3052806294952973e-05,
+        "test_prev_median": 0.0,
+        "test_prev_max": 0.001,
+        "frac_test_below_floor": 0.9868766404199475
+      }
+    }
+  }
+}

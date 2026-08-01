@@ -1,0 +1,36 @@
+{
+  "dataset": "mimic",
+  "n_train_pt": 35653,
+  "n_test_pt": 1000,
+  "test_floor": 0.0005,
+  "vocab": 6558,
+  "n_excluded_subfloor": 4481,
+  "strata_sizes": {
+    "common": 43,
+    "mid": 248,
+    "rare": 1786,
+    "all": 2077
+  },
+  "headline": {},
+  "panel": [
+    {
+      "code": "25040",
+      "pi_test": 0.013,
+      "pi_train": 0.02002636524275657,
+      "est": {}
+    },
+    {
+      "code": "03812",
+      "pi_test": 0.002,
+      "pi_train": 0.002917005581577988,
+      "est": {}
+    },
+    {
+      "code": "01325",
+      "pi_test": 0.001,
+      "pi_train": 2.8048130592096036e-05,
+      "est": {}
+    }
+  ],
+  "rows": {}
+}

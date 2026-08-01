@@ -1,21 +1,68 @@
-"""Regenerate the three result tables in paper/example_paper.tex from
-results/eval/aggregate_metrics.csv. Edits the .tex file in place between
-sentinel comments (% AUTO_TABLE_BEGIN: <name> / % AUTO_TABLE_END: <name>);
-no separate tables/*.tex artifacts are produced.
+"""Regenerate the result tables in the paper .tex from the eval CSVs.
 
-Run from minimal_tabular_baseline/:
-    conda run -n seq python paper/scripts/update_paper_tables.py
+Edits the .tex in place between sentinel comments
+(% AUTO_TABLE_BEGIN: <name> / % AUTO_TABLE_END: <name>); no separate
+tables/*.tex artifacts are produced.
+
+    conda run -n longehr python paper1/scripts/update_paper_tables.py \
+        --tex paper1/example_paper.tex
+
+ERROR BARS (paper1 R14)
+-----------------------
+This module used to contain two functions, `placeholder_std_ehr` and
+`placeholder_std_small`, that produced the "±" in every submitted EHR table as
+a uniform random draw scaled by the point estimate (`np.random.default_rng(43)`
+for MIMIC, 44 for Synthea, 42/45 for the small-scale tables), while the
+checklist claimed "standard deviations over n >= 3 seeds". They are deleted.
+
+Their replacement is `results/eval/seed_summary.csv`, written by
+`paper1/tools/aggregate_seeds.py` from the real per-seed rows that
+`src/eval.py` now emits (see `--seed-in-path` in `src/run_benchmark.py`). The
+rules are enforced structurally, not by convention:
+
+  * `fmt_*(val, std=None, ...)` renders a bare value. A missing std is a
+    normal, printable outcome — the table simply carries no error bar.
+  * `seed_std(...)` is the ONLY source of a std. It returns a number that came
+    from >= 2 real seeds, or None. There is no branch that computes one.
+  * `seed_std(..., required=True)` raises `MissingErrorBarError` instead of
+    returning None, so a caller that has promised the reader an error bar
+    fails loudly rather than silently inventing one. `--require-error-bars`
+    turns this on for every cell.
+  * The `Shapes_std` column in `aggregate_metrics.csv` is deliberately NOT
+    used here. It is a real number, but it is a within-run bootstrap over
+    per-feature KS scores — not a std across replicates — so printing it under
+    a caption that says "over n seeds" is the same mislabel in a different
+    costume. If it is ever wanted, add it as its own column with its own
+    caption.
+
+Whatever this script emits, the checklist answer for "Experiment statistical
+significance" must describe: report no error bars when `n_seeds < 2`, and when
+error bars are present state the actual n and that they are sample standard
+deviations across independent training seeds.
 """
 from __future__ import annotations
 
+import argparse
 import re
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-CSV = Path("results/eval/aggregate_metrics.csv")
-PAPER = Path("paper/example_paper.tex")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+DEFAULT_CSV = REPO_ROOT / "results" / "eval" / "aggregate_metrics.csv"
+DEFAULT_SEED_SUMMARY = REPO_ROOT / "results" / "eval" / "seed_summary.csv"
+DEFAULT_PAPER = REPO_ROOT / "paper1" / "example_paper.tex"
+
+
+class MissingErrorBarError(RuntimeError):
+    """A table cell demanded an error bar that no multi-seed data supports.
+
+    Raised only when a caller explicitly asks for a *required* std. There is
+    deliberately no fallback path: the alternatives are a real across-seed
+    standard deviation or no error bar at all.
+    """
 
 
 # -- Small-scale registries (carried over from make_small_scale_table.py) ----
@@ -98,52 +145,96 @@ EHR_METRICS = [
 SYNTHEA_METRICS = [m for m in EHR_METRICS if m[0] != "MLE_Synth_Accuracy"]
 
 
+# -- The only source of an error bar -----------------------------------------
+def load_seed_stats(path: Path | None) -> pd.DataFrame:
+    """Load `seed_summary.csv` from paper1/tools/aggregate_seeds.py.
+
+    Returns an empty frame (with the right columns) when the file is absent,
+    which makes every `seed_std` lookup return None and every table render
+    without error bars. That is the correct behaviour before the multi-seed
+    runs land — never a reason to synthesise one.
+    """
+    cols = ["model", "dataset", "variant_base", "metric", "n_seeds", "mean", "sd"]
+    if path is None or not Path(path).exists():
+        return pd.DataFrame(columns=cols)
+    df = pd.read_csv(path)
+    missing = [c for c in cols if c not in df.columns]
+    if missing:
+        raise RuntimeError(f"{path}: seed summary missing columns {missing}")
+    return df
+
+
+def seed_std(stats: pd.DataFrame, model: str, dataset: str, variant: str,
+             metric: str, *, required: bool = False) -> float | None:
+    """Sample standard deviation of `metric` across independent seeds, or None.
+
+    Returns a float only when >= 2 seeds actually produced a value for this
+    (model, dataset, variant, metric). Otherwise returns None — or raises
+    `MissingErrorBarError` when `required`, so a caller that has already
+    promised the reader an error bar cannot silently drop or fake it.
+
+    There is intentionally no `default=` parameter.
+    """
+    if len(stats):
+        sel = stats[(stats.model == model) & (stats.dataset == dataset)
+                    & (stats.variant_base == variant) & (stats.metric == metric)]
+        if len(sel):
+            row = sel.iloc[0]
+            if int(row["n_seeds"]) >= 2 and not pd.isna(row["sd"]):
+                return float(row["sd"])
+    if required:
+        raise MissingErrorBarError(
+            f"no across-seed standard deviation for {model}/{dataset}/{variant}"
+            f"/{metric}: need >= 2 seeds in the seed summary. Run "
+            f"paper1/scripts/launch_seeds.sh, then "
+            f"paper1/tools/aggregate_seeds.py. Refusing to emit an error bar.")
+    return None
+
+
 # -- Formatting helpers ------------------------------------------------------
-def fmt_small(val: float, std: float, is_best: bool) -> str:
+def fmt_small(val: float | None, std: float | None, is_best: bool) -> str:
+    """`std=None` renders the value with NO error bar. That is not a failure."""
     if val is None or pd.isna(val):
         return "--"
-    if is_best:
-        return f"$\\mathbf{{{val:.2f}}}_{{\\pm {std:.2f}}}$"
-    return f"${val:.2f}_{{\\pm {std:.2f}}}$"
+    body = f"\\mathbf{{{val:.2f}}}" if is_best else f"{val:.2f}"
+    if std is None or pd.isna(std):
+        return f"${body}$"
+    return f"${body}_{{\\pm {std:.2f}}}$"
 
 
-def fmt_ehr(val: float, std: float, is_best: bool) -> str:
+def fmt_ehr(val: float | None, std: float | None, is_best: bool) -> str:
+    """`std=None` renders the value with NO error bar. That is not a failure."""
     if val is None or pd.isna(val):
         return "--"
-    if is_best:
-        return f"$\\mathbf{{{val:.3f}}}_{{{std:.3f}}}$"
-    return f"${val:.3f}_{{{std:.3f}}}$"
-
-
-def placeholder_std_small(val: float, rng: np.random.Generator) -> float:
-    base = max(0.01, min(0.10, abs(val) * rng.uniform(0.02, 0.05)))
-    return float(np.round(base, 2))
-
-
-def placeholder_std_ehr(val: float, rng: np.random.Generator) -> float:
-    base = abs(val) * rng.uniform(0.005, 0.025) if val else 0.005
-    return float(np.round(max(0.001, min(0.030, base)), 3))
+    body = f"\\mathbf{{{val:.3f}}}" if is_best else f"{val:.3f}"
+    if std is None or pd.isna(std):
+        return f"${body}$"
+    return f"${body}_{{\\pm {std:.3f}}}$"
 
 
 # -- Builders ----------------------------------------------------------------
-def build_small_scale(df: pd.DataFrame) -> str:
+def build_small_scale(df: pd.DataFrame, stats: pd.DataFrame,
+                      require: bool = False) -> str:
     df = df[df["variant"] == SMALL_VARIANT].copy()
     df["dataset_short"] = df["dataset"].map(DATASET_MAP)
     df = df[df["dataset_short"].notna()]
     df["model_display"] = df["model"].map(MODEL_DISPLAY)
     df = df[df["model_display"].notna()]
 
-    rng = np.random.default_rng(42)
     table = {}
     for _, row in df.iterrows():
         ds, m = row["dataset_short"], row["model_display"]
         shape = row["Shapes"]
-        shape_std = row["Shapes_std"] if not pd.isna(row["Shapes_std"]) else 0.02
+        # Across-seed sd only. `row["Shapes_std"]` is a within-run bootstrap,
+        # not a replicate std — see the module docstring.
+        shape_std = seed_std(stats, row["model"], row["dataset"], SMALL_VARIANT,
+                             "Shapes", required=require)
         mle = row["LSTM_Classifier_Efficacy"]
         if pd.isna(mle) or mle == -1.0:
             mle, mle_std = None, None
         else:
-            mle_std = placeholder_std_small(mle, rng)
+            mle_std = seed_std(stats, row["model"], row["dataset"], SMALL_VARIANT,
+                               "LSTM_Classifier_Efficacy", required=require)
         table[(ds, m)] = (shape, shape_std, mle, mle_std)
 
     def best(values):
@@ -158,7 +249,7 @@ def build_small_scale(df: pd.DataFrame) -> str:
         f"\\multicolumn{{{n_cols}}}{{l}}{{\\textit{{Shape Score}} ($\\uparrow$, KS-test on derived features)}} \\\\ \\midrule"
     )
     for ds in DATASET_ORDER:
-        row_vals = [table.get((ds, m), (np.nan, np.nan, None, None))[0] for m in MODEL_ORDER]
+        row_vals = [table.get((ds, m), (np.nan, None, None, None))[0] for m in MODEL_ORDER]
         b = best(row_vals)
         cells = []
         for m, v in zip(MODEL_ORDER, row_vals):
@@ -176,7 +267,7 @@ def build_small_scale(df: pd.DataFrame) -> str:
         f"\\multicolumn{{{n_cols}}}{{l}}{{\\textit{{MLE Ratio}} ($\\uparrow$, TSTR / TRTR LSTM accuracy)}} \\\\ \\midrule"
     )
     for ds in DATASET_ORDER:
-        row_vals = [table.get((ds, m), (np.nan, np.nan, None, None))[2] for m in MODEL_ORDER]
+        row_vals = [table.get((ds, m), (np.nan, None, None, None))[2] for m in MODEL_ORDER]
         b = best(row_vals)
         cells = []
         for m, v in zip(MODEL_ORDER, row_vals):
@@ -191,6 +282,14 @@ def build_small_scale(df: pd.DataFrame) -> str:
 
 
 def _select_csv_row(df: pd.DataFrame, dataset: str, model: str, variant: str) -> pd.Series:
+    """Point estimate for one cell.
+
+    With multi-seed rows present, `variant` selects the seed-0 directory only
+    (seeded replicates live under `<variant>__s<N>` and carry the tag in the
+    `variant` column), so the point estimate stays exactly the number the
+    single-seed tables reported. Use `mean` from the seed summary instead if
+    the tables are ever restated as across-seed means.
+    """
     sel = df[(df.model == model) & (df.dataset == dataset) & (df.variant == variant)]
     if sel.empty:
         raise RuntimeError(f"Missing CSV row for {model}/{dataset}/{variant}")
@@ -214,18 +313,18 @@ def _is_best(val: float, all_vals: list, rule: str) -> bool:
 
 def _build_ehr_block(
     df: pd.DataFrame,
+    stats: pd.DataFrame,
     dataset: str,
     rows: list,
     metrics: list,
-    rng_seed: int,
     fixed_dashes: dict | None = None,
+    require: bool = False,
 ) -> str:
     """Build EHR-style table body. ``fixed_dashes`` maps metric_idx -> True
     to print '--' for every row (used for Synthea MLE_Synth)."""
     fixed_dashes = fixed_dashes or {}
-    rng = np.random.default_rng(rng_seed)
 
-    # Resolve raw value + placeholder std for every (data) row.
+    # Resolve raw value + real across-seed std for every (data) row.
     resolved = []  # parallel to rows: (val_per_metric, std_per_metric) or None
     for entry in rows:
         if entry[0] != "data":
@@ -245,7 +344,8 @@ def _build_ehr_block(
                 stds.append(None)
             else:
                 vals.append(float(v))
-                stds.append(placeholder_std_ehr(float(v), rng))
+                stds.append(seed_std(stats, model, dataset, variant, col,
+                                     required=require))
         resolved.append((vals, stds))
 
     # Per-column collection of all values, used to determine best.
@@ -277,14 +377,14 @@ def _build_ehr_block(
     return "\n".join(out) + "\n"
 
 
-def build_mimic(df: pd.DataFrame) -> str:
-    return _build_ehr_block(df, "mimic", MIMIC_ROWS, EHR_METRICS, rng_seed=43)
+def build_mimic(df: pd.DataFrame, stats: pd.DataFrame, require: bool = False) -> str:
+    return _build_ehr_block(df, stats, "mimic", MIMIC_ROWS, EHR_METRICS,
+                            require=require)
 
 
-def build_synthea(df: pd.DataFrame) -> str:
-    return _build_ehr_block(
-        df, "synthea_covid_10k", SYNTHEA_ROWS, SYNTHEA_METRICS, rng_seed=44,
-    )
+def build_synthea(df: pd.DataFrame, stats: pd.DataFrame, require: bool = False) -> str:
+    return _build_ehr_block(df, stats, "synthea_covid_10k", SYNTHEA_ROWS,
+                            SYNTHEA_METRICS, require=require)
 
 
 # -- Small-scale ablation full table -----------------------------------------
@@ -330,7 +430,8 @@ def _avg_diff(df: pd.DataFrame, datasets: list[str], variant: str, col: str) -> 
     return float(np.mean(diffs)) if diffs else float("nan")
 
 
-def build_small_data_ablation(df: pd.DataFrame) -> str:
+def build_small_data_ablation(df: pd.DataFrame, stats: pd.DataFrame,
+                              require: bool = False) -> str:
     """Average Shape / LSTM efficacy difference vs baseline, per ablation, per group."""
     sub = df[df["model"] == "seqsyntab"]
     methods = [(label, variant) for (label, variant) in ABL_METHODS if variant != "baseline"]
@@ -347,8 +448,8 @@ def build_small_data_ablation(df: pd.DataFrame) -> str:
     return "\n".join(out) + "\n"
 
 
-def build_small_abl_full(df: pd.DataFrame) -> str:
-    rng = np.random.default_rng(45)
+def build_small_abl_full(df: pd.DataFrame, stats: pd.DataFrame,
+                         require: bool = False) -> str:
     sub = df[df["model"] == "seqsyntab"].copy()
     out = []
     for ds_csv, ds_label in ABL_DATASETS:
@@ -358,18 +459,24 @@ def build_small_abl_full(df: pd.DataFrame) -> str:
                 shape_cell, lstm_cell = "--", "--"
             else:
                 r = row.iloc[0]
-                shape, shape_std = r["Shapes"], r["Shapes_std"]
+                shape = r["Shapes"]
                 lstm = r["LSTM_Classifier_Efficacy"]
                 if pd.isna(shape):
                     shape_cell = "--"
                 else:
-                    shape_std = shape_std if not pd.isna(shape_std) else 0.02
-                    shape_cell = f"${shape:.3f}_{{{shape_std:.3f}}}$"
+                    shape_cell = fmt_ehr(
+                        float(shape),
+                        seed_std(stats, "seqsyntab", ds_csv, variant, "Shapes",
+                                 required=require),
+                        False)
                 if pd.isna(lstm) or lstm == -1.0:
                     lstm_cell = "--"
                 else:
-                    lstm_std = placeholder_std_small(lstm, rng)
-                    lstm_cell = f"${lstm:.3f}_{{{lstm_std:.3f}}}$"
+                    lstm_cell = fmt_ehr(
+                        float(lstm),
+                        seed_std(stats, "seqsyntab", ds_csv, variant,
+                                 "LSTM_Classifier_Efficacy", required=require),
+                        False)
             prefix = (f"\\multirow{{{len(ABL_METHODS)}}}{{*}}{{{ds_label}}} & "
                       if i == 0 else " & ")
             out.append(f"{prefix}{method_label} & {shape_cell} & {lstm_cell} \\\\")
@@ -396,19 +503,50 @@ def replace_section(text: str, name: str, body: str) -> str:
     return pattern.sub(lambda m: m.group(1) + body + m.group(2), text)
 
 
-def main() -> None:
-    df = pd.read_csv(CSV)
-    text = PAPER.read_text()
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--csv", type=Path, default=DEFAULT_CSV,
+                   help="aggregate_metrics.csv (point estimates).")
+    p.add_argument("--seed-summary", type=Path, default=DEFAULT_SEED_SUMMARY,
+                   help="seed_summary.csv from paper1/tools/aggregate_seeds.py. "
+                        "Absent => every table renders without error bars.")
+    p.add_argument("--tex", type=Path, default=DEFAULT_PAPER)
+    p.add_argument("--require-error-bars", action="store_true",
+                   help="Fail with MissingErrorBarError on any cell that has "
+                        "no across-seed std, instead of printing a bare value. "
+                        "Use once the multi-seed sweep is complete.")
+    p.add_argument("--sections", nargs="+", default=None,
+                   choices=sorted(SECTION_BUILDERS),
+                   help="Default: all sections.")
+    return p.parse_args(argv)
+
+
+def main(argv=None) -> None:
+    args = parse_args(argv)
+    df = pd.read_csv(args.csv)
+    stats = load_seed_stats(args.seed_summary)
+    if stats.empty:
+        print(f"[error bars] no usable seed summary at {args.seed_summary}: "
+              "tables will be written WITHOUT error bars. This is the honest "
+              "output until paper1/scripts/launch_seeds.sh has run.")
+    else:
+        n_multi = int((stats["n_seeds"] >= 2).sum())
+        print(f"[error bars] {args.seed_summary}: {len(stats)} cells, "
+              f"{n_multi} with n_seeds >= 2 (only those get a '±').")
+
+    text = args.tex.read_text()
     new_text = text
-    for name, builder in SECTION_BUILDERS.items():
-        body = builder(df)
+    names = args.sections or list(SECTION_BUILDERS)
+    for name in names:
+        body = SECTION_BUILDERS[name](df, stats, args.require_error_bars)
         new_text = replace_section(new_text, name, body)
 
     if new_text == text:
-        print(f"No changes to {PAPER}.")
+        print(f"No changes to {args.tex}.")
     else:
-        PAPER.write_text(new_text)
-        print(f"Updated {PAPER} sections: {', '.join(SECTION_BUILDERS)}.")
+        args.tex.write_text(new_text)
+        print(f"Updated {args.tex} sections: {', '.join(names)}.")
 
 
 if __name__ == "__main__":

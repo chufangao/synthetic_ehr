@@ -1,0 +1,45 @@
+{
+  "config": {
+    "dataset": "mimic",
+    "data_dir": "/home/chufan2/github/synthetic_ehr/data",
+    "ckpt": "results/halo/mimic/baseline/checkpoint_ep4.pt",
+    "gpu": "1",
+    "n_seq": "2000",
+    "batch": "8",
+    "n_cal": "2000",
+    "seeds": "[0]",
+    "pcts": "[1, 5, 25]",
+    "beta": "0.1",
+    "lam": "0.1",
+    "lr": "2e-05",
+    "steps": "400",
+    "pair_batch": "16",
+    "margin": "0.0",
+    "max_train_seqs": "0",
+    "smoke": "True",
+    "save_synth_dir": "",
+    "save_prefix": "halo_calibrun",
+    "out": "/home/chufan2/github/synthetic_ehr/paper2/figures/dpo_baseline_mimic.json",
+    "V": 6546,
+    "n_multi": 6519,
+    "ceiling_test_pj": 0.7493562944152963,
+    "n_targets": 1334
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "cell": "halo_calibrun_rltf",
+      "kind": "rltf",
+      "cpt": 12.949999809265137,
+      "PJ_full": 0.7306002910320093,
+      "PJ_full_test": 0.6729488961819873,
+      "van_PJ_full_test": 0.6364126766522694,
+      "n_targets": 1334,
+      "target_prev_vanilla": 0.0025232385378330946,
+      "target_prev_rltf": 0.0027979761362075806,
+      "target_prev_real": 0.00344788056979011,
+      "sec": 234.3,
+      "save_path": null
+    }
+  ]
+}

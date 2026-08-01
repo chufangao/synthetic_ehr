@@ -1,22 +1,24 @@
 # --- Project-specific ---
 # Data and experiment outputs (large, kept locally only)
-data/
-results/
+data/*
+results/*
 
 # Keep run logs in logs/ even though *.log is broadly ignored below
 !logs/
 !logs/*.log
 
 # LaTeX build artifacts (scoped to paper1/)
-paper1/*.aux
-paper1/*.bbl
-paper1/*.blg
-paper1/*.fdb_latexmk
-paper1/*.fls
-paper1/*.log
-paper1/*.out
-paper1/*.synctex.gz
-paper1/*.toc
+paper*/*.aux
+paper*/*.bbl
+paper*/*.blg
+paper*/*.fdb_latexmk
+paper*/*.fls
+paper*/*.log
+paper*/*.out
+paper*/*.synctex.gz
+paper*/*.toc
+
+paper2/eval/*
 
 # Editor / OS
 .DS_Store

@@ -1,0 +1,83 @@
+{
+  "dataset": "mimic",
+  "model": "seqsyntab",
+  "metric": "cooccur_pearson_phi",
+  "coverage": "8/8",
+  "missing": [],
+  "cells": {
+    "focal|seq|edm": {
+      "variant": "fix_baseline",
+      "values": [
+        0.6393859519967402
+      ],
+      "mean": 0.6393859519967402,
+      "n_seeds": 1
+    },
+    "focal|seq|fm": {
+      "variant": "fix_flow_matching",
+      "values": [
+        0.6422849845196764
+      ],
+      "mean": 0.6422849845196764,
+      "n_seeds": 1
+    },
+    "focal|pooled|edm": {
+      "variant": "fix_pooled_latent",
+      "values": [
+        0.5343580897328246
+      ],
+      "mean": 0.5343580897328246,
+      "n_seeds": 1
+    },
+    "focal|pooled|fm": {
+      "variant": "fix_fm_pooled",
+      "values": [
+        0.511007286237252
+      ],
+      "mean": 0.511007286237252,
+      "n_seeds": 1
+    },
+    "ar|seq|edm": {
+      "variant": "ar_mh",
+      "values": [
+        0.8836609506076064
+      ],
+      "mean": 0.8836609506076064,
+      "n_seeds": 1
+    },
+    "ar|seq|fm": {
+      "variant": "ar_mh_fm",
+      "values": [
+        0.8834916892091217
+      ],
+      "mean": 0.8834916892091217,
+      "n_seeds": 1
+    },
+    "ar|pooled|edm": {
+      "variant": "ar_mh_pooled_latent",
+      "values": [
+        0.8750289872193707
+      ],
+      "mean": 0.8750289872193707,
+      "n_seeds": 1
+    },
+    "ar|pooled|fm": {
+      "variant": "ar_mh_fm_pooled",
+      "values": [
+        0.8740668639198924
+      ],
+      "mean": 0.8740668639198924,
+      "n_seeds": 1
+    }
+  },
+  "main_effects": {
+    "head": 0.2973030446173745,
+    "geometry": -0.06359058730595124,
+    "sampler": -0.0053957889176498575
+  },
+  "interactions": {
+    "head x geometry": 0.10912438593443752,
+    "head x sampler": 0.009660193137336681,
+    "geometry x sampler": -0.013521348959751212
+  }
+}

@@ -1,23 +1,23 @@
 # Agent conventions
 
-All commands in this project must run inside the `seq` conda environment.
+All commands in this project must run inside the `longehr` conda environment.
 
 ## Running tests
 
 ```bash
-conda run -n seq pytest tests/
+conda run -n longehr pytest tests/
 ```
 
 Single file:
 
 ```bash
-conda run -n seq pytest tests/test_tvae.py -v
+conda run -n seq longehr tests/test_tvae.py -v
 ```
 
 Interactive shell:
 
 ```bash
-conda activate seq
+conda activate longehr
 pytest tests/
 ```
 
