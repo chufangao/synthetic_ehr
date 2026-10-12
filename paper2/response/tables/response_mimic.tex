@@ -1,0 +1,31 @@
+HALO & reference & 0.389\,{\scriptsize$\pm$0.002} & 3.54 & 0.992\,{\scriptsize$\pm$0.001} & 0.525 & 0.35 & -- & 6000 & 6k \\
+ & calibrated & 0.702\,{\scriptsize$\pm$0.003} & 1.26 & 0.898\,{\scriptsize$\pm$0.016} & 0.482 & 0.35 & -- & 6000 & 16k \\
+ & importance resampling, pool 6k & 0.066\,{\scriptsize$\pm$0.028} & 0.03 & 0.995 & 0.057 & 6.74 & 1.7 & 11 & 6k \\
+ & importance resampling, pool 36k & 0.069\,{\scriptsize$\pm$0.001} & 0.05 & 0.992 & 0.056 & 3.76 & 2.5 & 42 & 36k \\
+ & rejection sampling, pool 36k & 0.070\,{\scriptsize$\pm$0.001} & 0.05 & 0.992 & 0.054 & 3.77 & 2.5 & 46 & 120.5M \\
+\addlinespace
+GPT-2 & reference & 0.570\,{\scriptsize$\pm$0.002} & 0.00 & 0.797\,{\scriptsize$\pm$0.010} & 0.574 & 0.35 & -- & 6000 & 6k \\
+ & calibrated & 0.580\,{\scriptsize$\pm$0.010} & 1.00 & 0.826\,{\scriptsize$\pm$0.006} & 0.574 & 0.31 & -- & 6000 & 16k \\
+ & importance resampling, pool 6k & 0.063\,{\scriptsize$\pm$0.009} & 0.00 & 0.985 & 0.146 & 3.68 & 3.2 & 71 & 6k \\
+ & importance resampling, pool 30k & 0.098\,{\scriptsize$\pm$0.001} & 0.02 & 0.991 & 0.115 & 3.46 & 3.8 & 68 & 30k \\
+ & rejection sampling, pool 30k & 0.097\,{\scriptsize$\pm$0.000} & 0.02 & 0.994 & 0.114 & 3.39 & 3.8 & 71 & 85.5M \\
+\addlinespace
+PromptEHR & reference & 0.258\,{\scriptsize$\pm$0.002} & 0.05 & 0.862\,{\scriptsize$\pm$0.005} & 0.395 & 0.93 & -- & 6000 & 6k \\
+ & calibrated & 0.494\,{\scriptsize$\pm$0.008} & 0.32 & 0.793\,{\scriptsize$\pm$0.005} & 0.465 & 0.87 & -- & 6000 & 16k \\
+ & importance resampling, pool 6k & 0.065\,{\scriptsize$\pm$0.003} & 0.00 & 0.998 & 0.159 & 5.50 & 1.9 & 22 & 6k \\
+ & importance resampling, pool 30k & 0.125\,{\scriptsize$\pm$0.001} & 0.00 & 0.987 & 0.104 & 3.31 & 4.8 & 73 & 30k \\
+ & rejection sampling, pool 30k & 0.124\,{\scriptsize$\pm$0.001} & 0.00 & 0.990 & 0.093 & 3.35 & 4.8 & 75 & 62.4M \\
+\addlinespace
+CorGAN & reference & 0.660\,{\scriptsize$\pm$0.003} & 0.00 & 0.757\,{\scriptsize$\pm$0.004} & 0.374 & 0.50 & -- & 6000 & 6k \\
+ & calibrated & 0.720\,{\scriptsize$\pm$0.001} & 1.04 & 0.623\,{\scriptsize$\pm$0.010} & 0.375 & 0.50 & -- & 6000 & 16k \\
+ & Bernoulli decoding, no bias & 0.715\,{\scriptsize$\pm$0.002} & 1.05 & 0.601\,{\scriptsize$\pm$0.010} & 0.373 & 0.50 & -- & 6000 & 6k \\
+ & importance resampling, pool 6k & 0.021\,{\scriptsize$\pm$0.005} & 0.00 & 0.998 & 0.097 & 5.23 & 1.0 & 3 & 6k \\
+ & importance resampling, pool 30k & 0.042\,{\scriptsize$\pm$0.000} & 0.00 & 0.997 & 0.110 & 5.10 & 1.1 & 10 & 30k \\
+ & rejection sampling, pool 30k & 0.042\,{\scriptsize$\pm$0.001} & 0.00 & 0.997 & 0.105 & 4.87 & 1.1 & 11 & 173.0M \\
+\addlinespace
+MedGAN & reference & 0.016\,{\scriptsize$\pm$0.000} & 202.81 & 0.999\,{\scriptsize$\pm$0.001} & 0.188 & 0.64 & -- & 6000 & 6k \\
+ & calibrated & 0.034\,{\scriptsize$\pm$0.000} & 21.56 & 0.995\,{\scriptsize$\pm$0.000} & 0.187 & 0.61 & -- & 6000 & 16k \\
+ & Bernoulli decoding, no bias & 0.013\,{\scriptsize$\pm$0.000} & 670.65 & 0.999\,{\scriptsize$\pm$0.001} & 0.179 & 0.61 & -- & 6000 & 6k \\
+ & importance resampling, pool 6k & 0.011\,{\scriptsize$\pm$0.010} & 0.00 & 1.000 & -- & 9.07 & 1.0 & 1 & 6k \\
+ & importance resampling, pool 30k & 0.028 & 0.00 & 1.000 & -- & 9.14 & 1.0 & 1 & 30k \\
+ & rejection sampling, pool 30k & 0.028 & 0.00 & 1.000 & -- & 9.14 & 1.0 & 1 & 180.0M \\

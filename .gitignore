@@ -245,3 +245,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Added 2026-10-12 ---
+# Experiment outputs wherever they live (checkpoints, synth pools, logs)
+paper*/results/
+paper*/results_smoke/
+
+# Separate git repositories living inside this tree
+ehr_calibration/
+old/paper2/code/third_party/

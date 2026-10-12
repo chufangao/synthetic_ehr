@@ -657,19 +657,38 @@ def calc_membership_inference(train_ehr, test_ehr, syn_ehr, subject_col, visit_c
     }
 
 
-# ============================ MLE / discriminator / prevalence ================
+# ================== train-on-synthetic / discriminator / prevalence ==========
 
 
-def compute_mle(train_fn, train_ehr, test_ehr, syn_ehr, **kwargs):
-    print("  MLE TRTR")
+def compute_tstr(train_fn, train_ehr, test_ehr, syn_ehr, **kwargs):
+    """Train-on-synthetic, test-on-real accuracy, against its train-on-real twin.
+
+    Previously named ``compute_mle``. In a paper about likelihood models "MLE"
+    reads as maximum likelihood estimation, which this is not: it fits a
+    downstream classifier on one cohort and scores it on held-out real data. The
+    legacy ``MLE_*`` keys are still emitted so that result CSVs already on disk
+    and the readers built against them keep working; new consumers should read
+    the ``TSTR_*`` keys.
+    """
+    print("  TSTR: train on real, test on real")
     _, real_acc = train_fn(copy.deepcopy(train_ehr), copy.deepcopy(test_ehr), **kwargs)
-    print("  MLE TSTR")
+    print("  TSTR: train on synthetic, test on real")
     _, syn_acc  = train_fn(copy.deepcopy(syn_ehr),   copy.deepcopy(test_ehr), **kwargs)
-    return {
-        "MLE_Real_Accuracy":  float(real_acc),
-        "MLE_Synth_Accuracy": float(syn_acc),
-        "MLE_Difference":     float(real_acc - syn_acc),
+    out = {
+        "TSTR_TrainOnReal_Accuracy":      float(real_acc),
+        "TSTR_TrainOnSynthetic_Accuracy": float(syn_acc),
+        "TSTR_Difference":                float(real_acc - syn_acc),
     }
+    out.update({
+        "MLE_Real_Accuracy":  out["TSTR_TrainOnReal_Accuracy"],
+        "MLE_Synth_Accuracy": out["TSTR_TrainOnSynthetic_Accuracy"],
+        "MLE_Difference":     out["TSTR_Difference"],
+    })
+    return out
+
+
+#: Deprecated alias kept for callers outside this file.
+compute_mle = compute_tstr
 
 
 def compute_discriminator_privacy(train_fn, train_ehr, test_ehr, syn_ehr,
@@ -746,13 +765,13 @@ def calculate_all_metrics(train_ehr, test_ehr, syn_ehr,
         elif mode == "lstm":
             kwargs = {"subject_col": subject_col, "visit_col": visit_col,
                       "code_col": code_col, **(lstm_params or {})}
-            out.update(compute_mle(train_lstm_model, train_ehr, test_ehr, syn_ehr,
+            out.update(compute_tstr(train_lstm_model, train_ehr, test_ehr, syn_ehr,
                                    label_col=label_col, **kwargs))
             out.update(compute_discriminator_privacy(train_lstm_model, train_ehr, test_ehr, syn_ehr,
                                                      label_col=label_col, **kwargs))
         else:
             kw = {"subject_col": subject_col, "visit_col": visit_col, "code_col": code_col, "model": "rf"}
-            out.update(compute_mle(train_sklearn_model, train_ehr, test_ehr, syn_ehr,
+            out.update(compute_tstr(train_sklearn_model, train_ehr, test_ehr, syn_ehr,
                                    label_col=label_col, **kw))
             out.update(compute_discriminator_privacy(train_sklearn_model, train_ehr, test_ehr, syn_ehr,
                                                      label_col=label_col, **kw))

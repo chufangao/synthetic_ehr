@@ -1,0 +1,23 @@
+{
+  "nnaar": 0.0,
+  "aa_es": 1.0,
+  "aa_ts": 1.0,
+  "MIA_F1": 0.47157894736842104,
+  "MIA_Precision": 0.49777777777777776,
+  "MIA_Recall": 0.448,
+  "MIA_Accuracy": 0.498,
+  "MLE_Real_Accuracy": 0.828,
+  "MLE_Synth_Accuracy": 0.633,
+  "MLE_Difference": 0.19499999999999995,
+  "Privacy_Discriminator_Accuracy": 0.8558396350978273,
+  "Privacy_Score": 0.2883207298043453,
+  "Prevalence_R2": 0.9246214625356353,
+  "Prevalence_Pearson": 0.9812978713961137,
+  "Prevalence_RMSE": 0.0032101633926321887,
+  "Prevalence_Jaccard": 0.7302549413749424,
+  "flow": "ehr",
+  "n_real_subjects": 36653,
+  "n_syn_subjects": 5999,
+  "nnaar_sample_size": 500,
+  "elapsed_sec": 93.78828048706055
+}

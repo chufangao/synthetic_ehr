@@ -110,6 +110,9 @@ def test_eval_ehr_returns_full_metric_set(device_arg):
         "flow", "n_real_subjects", "n_syn_subjects", "nnaar_sample_size",
         "nnaar", "aa_es", "aa_ts",
         "MIA_F1", "MIA_Precision", "MIA_Recall", "MIA_Accuracy",
+        "TSTR_TrainOnReal_Accuracy", "TSTR_TrainOnSynthetic_Accuracy",
+        "TSTR_Difference",
+        # Legacy aliases, still emitted so readers built against the old CSVs work.
         "MLE_Real_Accuracy", "MLE_Synth_Accuracy", "MLE_Difference",
         "Privacy_Discriminator_Accuracy", "Privacy_Score",
         "Prevalence_R2", "Prevalence_Pearson", "Prevalence_RMSE",
@@ -119,8 +122,9 @@ def test_eval_ehr_returns_full_metric_set(device_arg):
     for k in expected_keys - {"flow", "n_real_subjects", "n_syn_subjects", "nnaar_sample_size"}:
         v = out[k]
         assert isinstance(v, float) and math.isfinite(v), f"{k}={v!r}"
-    assert 0.0 <= out["MLE_Real_Accuracy"]  <= 1.0
-    assert 0.0 <= out["MLE_Synth_Accuracy"] <= 1.0
+    assert 0.0 <= out["TSTR_TrainOnReal_Accuracy"]      <= 1.0
+    assert 0.0 <= out["TSTR_TrainOnSynthetic_Accuracy"] <= 1.0
+    assert out["MLE_Synth_Accuracy"] == out["TSTR_TrainOnSynthetic_Accuracy"]
     assert 0.0 <= out["Privacy_Discriminator_Accuracy"] <= 1.0
 
 

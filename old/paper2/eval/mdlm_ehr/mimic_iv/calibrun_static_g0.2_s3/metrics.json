@@ -1,0 +1,16 @@
+{
+  "MLE_Real_Accuracy": 0.976,
+  "MLE_Synth_Accuracy": 0.95,
+  "MLE_Difference": 0.026000000000000023,
+  "Privacy_Discriminator_Accuracy": 0.9825908105924266,
+  "Privacy_Score": 0.03481837881514682,
+  "Prevalence_R2": -6.125239229790169,
+  "Prevalence_Pearson": 0.9135024884667509,
+  "Prevalence_RMSE": 0.02380878836427107,
+  "Prevalence_Jaccard": 0.22775699740648228,
+  "flow": "ehr",
+  "n_real_subjects": 131136,
+  "n_syn_subjects": 5998,
+  "nnaar_sample_size": 500,
+  "elapsed_sec": 1088.8022553920746
+}

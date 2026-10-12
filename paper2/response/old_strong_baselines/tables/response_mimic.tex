@@ -1,0 +1,37 @@
+HALO & reference & 0.389\,{\scriptsize$\pm$0.002} & 3.54 & 0.992\,{\scriptsize$\pm$0.001} & 0.525 & 0.35 & -- & 6k \\
+ & calibrated & 0.702\,{\scriptsize$\pm$0.003} & 1.26 & 0.898\,{\scriptsize$\pm$0.016} & 0.482 & 0.35 & -- & 16k \\
+ & raking, pool 36k & 0.455\,{\scriptsize$\pm$0.001} & 1.05 & 0.990\,{\scriptsize$\pm$0.000} & 0.285 & 0.54 & 0\% & 36k \\
+ & rejection, pool 36k & 0.456\,{\scriptsize$\pm$0.001} & 1.06 & 0.990\,{\scriptsize$\pm$0.001} & 0.279 & 0.55 & 0\% & 7.2M \\
+ & thinning & 0.744\,{\scriptsize$\pm$0.003} & 0.43 & 0.912\,{\scriptsize$\pm$0.004} & 0.436 & 0.41 & -- & 6k \\
+\addlinespace
+GPT-2 & reference & 0.570\,{\scriptsize$\pm$0.002} & 0.00 & 0.797\,{\scriptsize$\pm$0.010} & 0.574 & 0.35 & -- & 6k \\
+ & calibrated & 0.580\,{\scriptsize$\pm$0.010} & 1.00 & 0.826\,{\scriptsize$\pm$0.006} & 0.574 & 0.31 & -- & 16k \\
+ & reference, no truncation & 0.702 & 1.04 & 0.597 & 0.581 & 0.29 & -- & 6k \\
+ & calibrated, no truncation & 0.716 & 1.00 & 0.593 & 0.586 & 0.29 & -- & 16k \\
+ & raking, pool 30k & 0.672\,{\scriptsize$\pm$0.004} & 0.00 & 0.652\,{\scriptsize$\pm$0.005} & 0.467 & 0.38 & 3\% & 30k \\
+ & rejection, pool 30k & 0.674\,{\scriptsize$\pm$0.001} & 0.00 & 0.643\,{\scriptsize$\pm$0.009} & 0.466 & 0.39 & 3\% & 1.3M \\
+ & thinning & 0.690\,{\scriptsize$\pm$0.001} & 0.00 & 0.731\,{\scriptsize$\pm$0.006} & 0.524 & 0.41 & -- & 6k \\
+ & raking, untruncated pool 30k & 0.736\,{\scriptsize$\pm$0.001} & 0.81 & 0.500\,{\scriptsize$\pm$0.002} & 0.560 & 0.30 & 41\% & 30k \\
+ & rejection, untruncated pool 30k & 0.735\,{\scriptsize$\pm$0.001} & 0.81 & 0.496\,{\scriptsize$\pm$0.008} & 0.567 & 0.30 & 41\% & 133k \\
+\addlinespace
+PromptEHR & reference & 0.258\,{\scriptsize$\pm$0.002} & 0.05 & 0.862\,{\scriptsize$\pm$0.005} & 0.395 & 0.93 & -- & 6k \\
+ & calibrated & 0.494\,{\scriptsize$\pm$0.008} & 0.32 & 0.793\,{\scriptsize$\pm$0.005} & 0.465 & 0.87 & -- & 16k \\
+ & reference, no truncation & 0.295 & 0.64 & 0.813 & 0.350 & 0.76 & -- & 6k \\
+ & calibrated, no truncation & 0.491 & 0.58 & 0.737 & 0.446 & 0.68 & -- & 16k \\
+ & raking, pool 30k & 0.373\,{\scriptsize$\pm$0.003} & 0.03 & 0.825\,{\scriptsize$\pm$0.004} & 0.297 & 1.35 & 2\% & 30k \\
+ & rejection, pool 30k & 0.375\,{\scriptsize$\pm$0.001} & 0.03 & 0.819\,{\scriptsize$\pm$0.010} & 0.300 & 1.33 & 2\% & 451k \\
+ & thinning & 0.267\,{\scriptsize$\pm$0.002} & 0.01 & 0.879\,{\scriptsize$\pm$0.007} & 0.391 & 0.90 & -- & 6k \\
+ & raking, untruncated pool 30k & 0.382\,{\scriptsize$\pm$0.001} & 0.56 & 0.771\,{\scriptsize$\pm$0.001} & 0.278 & 0.93 & 6\% & 30k \\
+ & rejection, untruncated pool 30k & 0.383\,{\scriptsize$\pm$0.000} & 0.56 & 0.769\,{\scriptsize$\pm$0.005} & 0.287 & 0.91 & 6\% & 209k \\
+\addlinespace
+CorGAN & reference & 0.660\,{\scriptsize$\pm$0.003} & 0.00 & 0.757\,{\scriptsize$\pm$0.004} & 0.374 & 0.50 & -- & 6k \\
+ & calibrated & 0.720\,{\scriptsize$\pm$0.001} & 1.04 & 0.623\,{\scriptsize$\pm$0.010} & 0.375 & 0.50 & -- & 16k \\
+ & raking, pool 30k & 0.743\,{\scriptsize$\pm$0.002} & 0.00 & 0.657\,{\scriptsize$\pm$0.008} & 0.266 & 0.56 & 6\% & 30k \\
+ & rejection, pool 30k & 0.744\,{\scriptsize$\pm$0.002} & 0.00 & 0.656\,{\scriptsize$\pm$0.005} & 0.261 & 0.55 & 6\% & 350k \\
+ & thinning & 0.660\,{\scriptsize$\pm$0.003} & 0.00 & 0.759\,{\scriptsize$\pm$0.005} & 0.374 & 0.50 & -- & 6k \\
+\addlinespace
+MedGAN & reference & 0.016\,{\scriptsize$\pm$0.000} & 202.81 & 0.999\,{\scriptsize$\pm$0.001} & 0.188 & 0.64 & -- & 6k \\
+ & calibrated & 0.034\,{\scriptsize$\pm$0.000} & 21.56 & 0.995\,{\scriptsize$\pm$0.000} & 0.187 & 0.61 & -- & 16k \\
+ & raking, pool 30k & 0.167\,{\scriptsize$\pm$0.010} & 3.75 & 0.998\,{\scriptsize$\pm$0.001} & 0.043 & 2.94 & 0\% & 30k \\
+ & rejection, pool 30k & 0.162\,{\scriptsize$\pm$0.006} & 3.74 & 0.995\,{\scriptsize$\pm$0.001} & 0.041 & 3.07 & 0\% & 29.2M \\
+ & thinning & 0.737\,{\scriptsize$\pm$0.002} & 0.98 & 0.639\,{\scriptsize$\pm$0.014} & 0.074 & 0.54 & -- & 6k \\

@@ -1,0 +1,140 @@
+A train-free calibration method for rare events in synthetic EHR generation.
+Official Reviewby Reviewer Pyks27 Sept 2026, 19:28 (modified: 05 Oct 2026, 22:22)Program Chairs, Area Chairs, Reviewers Submitted, Reviewer Pyks, AuthorsRevisions
+Summary:
+Motivated by how rare diagnosis codes can downstream utility in synthetic electronic health records (EHRs), the authors evaluate the calibration of these systems across five generators and on three datasets (MIMIC-III, MIMIC-IV, and eICU) and introduce a train-free calibration method by adding a code-logit bias to address this issue. The method setting is enticing (train-free) and motivated by the authors’ empirical results. However, my concern lies in the gaps in the related works section (and, frankly, missing baselines) for methods specifically designed for rare events. Additionally, the authors should discuss the implications of running and validating their method only on intensive care setting data and the downstream implications when trying to utilize their method across non-intensive care settings.
+
+Relevance To Healthcare: 3: Medium
+Presentation: 3: Neutral
+Significance: 4: High
+Soundness: 3: Neutral
+Strengths:
+Problem identification. The authors evaluate the problem across multiple meaningful axes (prevalence fidelity, joint realism, and privacy) and empirically demonstrate their method’s ability to meet their desiderata.
+Demonstration of miscalibration. The authors empirically demonstrate miscalibration on MIMIC-III and IV.
+Weaknesses:
+Gaps in related methods and missing baselines for rare event-specific methods. The authors’ use case of improving calibration for rare events for the five selected methods are compelling, with two GAN based methods (MedGAN, CorGAN), autoregressive based methods (GPT-2, HALO), and a seq2seq method (PromptEHR). However, the authors do not discuss extant methods for synthetic EHR generation in their manuscript or to benchmark against them, including knowledge graph- [1] and DPO-based methods [2]. If the argument is that applying calibration on top of extant generators is a better method than train-based methods, the authors should justify this.
+Claims of realism. Running experiments on datasets outside of MIMIC and eICU seems infeasible during the rebuttal period; however, the authors should discuss the implications of rare events recorded in the EHR in intensive-care settings (which all three datasets the authors use are in) versus in settings like post-operation (e.g. MOVER [3]), or broader longitudinal data (e.g. All of Us [4]).
+[1] Wang, Huimin, et al. "RareSyn: Health Record Synthesis for Rare Disease Diagnosis." Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing. 2025.
+
+[2] Lin, Xiaofeng, et al. "Synthetic Electronic Health Record Generation of Rare Disease With Reinforcement Learning." Workshop on Large Language Models and Generative AI for Health at AAAI 2025. 2025.
+
+[3] Samad, Muntaha, et al. "Medical Informatics Operating Room Vitals and Events Repository (MOVER): a public-access operating room database." JAMIA open 6.4 (2023): ooad084.
+
+[4] All of Us Research Program Investigators. "The “All of Us” research program." New England Journal of Medicine 381.7 (2019): 668-676.
+
+Additional Comments And Questions:
+The figures in the manuscript need some work and feel overly LLM-generated: looking at Figure 2, there are unlabelled several tick marks on the third row on the y-axes, and the italicized commentary under the method name in the first row are unnecessary.
+
+Rating: 3: Marginal Reject - I tend to vote for rejecting this submission, but accepting it would not be that bad.
+Confidence: 3: Fairly Confident - You are fairly confident in your assessment. It is possible that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work. Math/other details were not carefully checked.
+Confidentiality Confirmation: I confirm that I have kept all submissions, reviews, and discussions confidential and have not shared them with anyone, including LLMs or other AI assistants (see Confidentiality Statement).
+Add:
+a simple and effective rare-code calibration method
+Official Reviewby Reviewer 7L3i24 Sept 2026, 16:11 (modified: 05 Oct 2026, 22:22)Program Chairs, Area Chairs, Reviewers Submitted, Reviewer 7L3i, AuthorsRevisions
+Summary:
+This paper studies rare-code miscalibration in synthetic EHR generation and proposes a training-free calibration method that adjusts per-code decoder logits based on the difference between generated and training prevalence. The method is evaluated on five EHR generators across MIMIC-III, MIMIC-IV, and eICU. Results show substantial improvement in rare-code prevalence fidelity for most generators, without retraining the underlying models.
+
+Relevance To Healthcare: 5: Very High
+Presentation: 4: High
+Significance: 3: Neutral
+Soundness: 3: Neutral
+Strengths:
+1/ The paper identifies an important failure mode that can be hidden by aggregate metrics. Several generators achieve good overall prevalence correlation while missing a large fraction of rare codes, which is particularly relevant for subgroup and cohort analysis.
+
+2/ The proposed method is simple, training-free, and easy to attach to different decoder families. The evaluation covers five generators and three datasets under a unified protocol.
+
+3/ The empirical results are strong. The calibration substantially improves rare-code prevalence for most viable generators, and the truncation experiments provide useful evidence that some rare codes are learned by the model but removed during decoding.
+
+Weaknesses:
+1/ The method only calibrates marginal code prevalence, but does not ensure that rare codes are assigned to the right patients or appear with realistic co-occurring diagnoses. This is important since the motivation emphasizes patient subtypes and cohort construction. The paper also acknowledges that joint realism remains unresolved after calibration.
+
+2/ Some claims appear stronger than what the results support. In particular, the abstract states that calibration restores rare-code mass while leaving joint realism, privacy, and ML utility intact or improved. However, some privacy and realism metrics become slightly worse, and the deepest tail is still incomplete for several models.
+
+3/ For CorGAN, the calibrated setting changes both the logits and the decoding rule from deterministic thresholding to Bernoulli sampling. Therefore, it is difficult to separate the effect of the proposed calibration loop from the effect of changing the sampler.
+
+4/ Each generator is trained only once per dataset, so the reported uncertainty only reflects sampling/calibration randomness rather than training variability.
+
+Additional Comments And Questions:
+1/ The paper motivates rare-code calibration by its importance for patient subtypes and cohort analysis, but the current evaluation mainly measures marginal prevalence. It is still unclear whether rare codes appear in the correct patient context. A simple co-occurrence or conditional-prevalence analysis would help support this broader claim.
+
+2/ The improvement on CorGAN cannot be fully attributed to the proposed calibration, since the calibrated setting also changes the decoder from thresholding to Bernoulli sampling. A Bernoulli-only baseline would help isolate the contribution of the calibration loop.
+
+3/ The abstract claims that joint realism, privacy, and ML utility are preserved or improved, but some of these metrics slightly worsen after calibration and joint realism remains imperfect. The authors may want to either qualify this claim or provide additional analysis showing that these changes are within statistical variation.
+
+Rating: 4: Marginal Accept - I tend to vote for accepting this submission, but rejecting it would not be that bad.
+Confidence: 4: Confident - You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Confidentiality Confirmation: I confirm that I have kept all submissions, reviews, and discussions confidential and have not shared them with anyone, including LLMs or other AI assistants (see Confidentiality Statement).
+Add:
+A Practical and Well-Motivated Calibration Method for Improving Rare-Code Fidelity in Synthetic EHR Generation
+Official Reviewby Reviewer 2pSG21 Sept 2026, 08:21 (modified: 05 Oct 2026, 22:22)Program Chairs, Area Chairs, Reviewers Submitted, Reviewer 2pSG, AuthorsRevisions
+Summary:
+This paper studies an important but underexamined weakness of synthetic EHR generators: the systematic miscalibration of low-prevalence diagnosis codes. Across five representative generators (MedGAN, CorGAN, GPT-2, PromptEHR, and HALO) and three datasets (MIMIC-III, MIMIC-IV, and eICU), the authors show that all evaluated models distort the long tail of diagnosis-code frequencies, even when aggregate prevalence metrics appear strong. The paper attributes these failures to decoder- or sampling-level mechanisms such as truncated softmax sampling, threshold decoding, and per-code Bernoulli errors.
+
+To address this, the paper proposes a simple training-free post hoc calibration procedure that adds per-code decoder logit biases and iteratively adjusts them based on the log-ratio between real and generated code frequencies. The approach is lightweight, does not require retraining, and appears broadly applicable across model families whose decoders expose usable probabilities. Empirically, the method improves rare-code fidelity in viable settings while largely preserving or slightly improving realism, privacy-related metrics, and downstream ML utility.
+
+Relevance To Healthcare: 5: Very High
+Presentation: 4: High
+Significance: 4: High
+Soundness: 4: High
+Strengths:
+The paper identifies a real and practically important problem. Rare diagnosis codes are often critical for subgroup identification and cohort construction, yet they are easily obscured by aggregate metrics dominated by common codes. The paper makes a compelling case that current evaluation practice can miss this failure mode.
+
+The empirical benchmark is broad and informative. Evaluating multiple model families on multiple datasets under a unified protocol is a strong aspect of the work. The finding that rare-code miscalibration appears across all tested generators is meaningful and likely of broad interest to the synthetic health data community.
+
+The proposed solution is simple and highly practical. The method is appealing because it is training-free, lightweight, and easy to integrate into existing pipelines. This makes it more likely to be adopted in practice than heavier model redesigns or retraining-based approaches.
+
+The paper provides a useful mechanistic interpretation. The analysis that many failures arise at the decoder/sampling stage is convincing, and the intervention is well aligned with that diagnosis.
+
+Weaknesses:
+The method mainly targets marginal calibration. While improving per-code prevalence is valuable, the paper does not fully establish whether clinically meaningful higher-order structure, temporal dynamics, or rare co-occurrence patterns are also improved.
+
+There are important failure cases. The method does not fully resolve cases where the decoder is saturated (e.g., MedGAN), and the deepest tail remains incomplete even after calibration for some models. This somewhat limits the universality of the proposed fix.
+
+Scope is still somewhat narrow. The experiments focus on diagnosis codes only. It would strengthen the paper to demonstrate the same idea on medications, procedures, labs, or multimodal EHR settings.
+
+Privacy evaluation is useful but not definitive. The privacy analysis is encouraging, but it does not provide formal guarantees and remains limited to the tested attacks.
+
+Additional Comments And Questions:
+How sensitive is the calibration procedure to the choice of calibration batch size, number of rounds, and bias clamp range?
+Have the authors evaluated whether calibration improves rare code co-occurrence patterns or temporal fidelity, beyond marginal prevalence?
+Do the authors expect the same approach to transfer cleanly to medications, procedures, or laboratory events, where correlations and measurement processes may differ?
+In cases where baseline decoding is already reasonably calibrated, how should practitioners choose the tradeoff between improving tail mass and slightly worsening head correlation?
+Rating: 4: Marginal Accept - I tend to vote for accepting this submission, but rejecting it would not be that bad.
+Confidence: 4: Confident - You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Confidentiality Confirmation: I confirm that I have kept all submissions, reviews, and discussions confidential and have not shared them with anyone, including LLMs or other AI assistants (see Confidentiality Statement).
+Add:
+Technical review
+Official Reviewby Reviewer fkTd18 Sept 2026, 09:42 (modified: 05 Oct 2026, 22:22)Program Chairs, Area Chairs, Reviewers Submitted, Reviewer fkTd, AuthorsRevisions
+Summary:
+This paper tacklers an important problem of synthetic data generation using generative models, it specifically focuses on current models mis-calibration: MedGAN, Cor-GAN, GPT-2, PromptEHR, and HALO – which either exhibit over/under representation of rare codes
+
+The paper is well written. The core idea is simple: iteratively identify miscalibration in generative models, and incorporate a sampling per-code bias (external, no training) to approach the training set.
+
+The evaluation focuses on comparing empirical prevalence with true dataset prevalence, and comparing before/after calibration.
+
+Relevance To Healthcare: 2: Low
+Presentation: 4: High
+Significance: 2: Low
+Soundness: 1: Very Low
+Strengths:
+Idea is simple, well conveyed, addressing an important problem
+Ablation studies are comprehensive
+Broad use of datasets and generators
+Weaknesses:
+2 central weaknesses which I think strongly hinder the impact of paper
+
+Lack of other distribution free baseline. Rejection/importance (re)sampling might work just as well to just favor samples. This may lead to a cost/efficiency analysis which would also be interesting
+Lack of realism assessment, although it is somewhat claimed in 3.2. Arguably the biggest challenge in generative models is how to ensure realism. I’m really concerned about the bias vector messing up realism, and I believe rejection sampling may be significantly better in that lens. Otherwise you’re just fixing the appearance rate, which can be adversarially addressed. This point MUST be addressed
+Perhaps co-occurrence plots/analysis may provide some elements (probably only disproving), but this needs to be strengthened significantly
+I dont fully agree that the joint realism test with LSTM is meaningfully proving your point, as observed by near-perfect separation throughout.
+Other less important comments
+
+Related to 1, you may consider full tuning of say GPT to fix the calibration
+It would be interesting to see a sweep sampling hyperparameters, say of gpt, whether that may fix representation – typically turning off topk/topp sampling. Also clarify what values were currently used in paper
+Lacking clarity on how the generators were initially trained (when relevant)
+Lacking details on how the discriminator accuracy is calculated and what the training/eval pipeline was. Report additional balanced accuracy, A1c, F1…
+Additional Comments And Questions:
+Above
+
+Rating: 1: Strong Reject - The work exhibits one or more of the following issues: Off-topic content (no ML or no healthcare application), severe technical flaws, no novel contribution (results are known or trivial), or extreme formatting violations.
+Confidence: 4: Confident - You are confident in your assessment, but not absolutely certain. It is unlikely, but not impossible, that you did not understand some parts of the submission or that you are unfamiliar with some pieces of related work.
+Confidentiality Confirmation: I confirm that I have kept all submissions, reviews, and discussions confidential and have not shared them with anyone, including LLMs or other AI assistants (see Confidentiality Statement).

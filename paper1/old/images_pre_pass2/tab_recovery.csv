@@ -1,0 +1,6 @@
+corpus,key,codes_per_visit,n_files,R2,R3,R4,R8,budget
+Synthea,synthea_covid_10k,2.14,2,0.944,0.951,0.998,1.008,2.19
+eICU,eicu,4.04,2,0.919,0.974,0.99,1.001,2.33
+MIMIC-IV,mimic_iv,9.99,2,0.853,0.934,0.968,0.993,3.09
+MIMIC-III,mimic,11.82,3,0.799,0.915,0.953,0.99,3.74
+MovieLens,movielens,19.98,1,0.212,0.309,0.391,0.618,21.75

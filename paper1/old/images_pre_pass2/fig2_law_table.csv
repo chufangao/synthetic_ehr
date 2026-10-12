@@ -1,0 +1,40 @@
+source,label,dataset,m,K95,winner
+visit-length strata,eicu:1-2,eicu,1.4410179284055036,1.4861215303825956,coverage
+visit-length strata,eicu:3-4,eicu,3.409349987872908,1.7921980495123782,exponential
+visit-length strata,eicu:5-6,eicu,5.421991084695394,2.0622655663915976,power
+visit-length strata,eicu:7-9,eicu,7.821870701513068,2.350337584396099,power
+visit-length strata,eicu:10-13,eicu,11.21635966281611,3.070517629407352,power
+visit-length strata,eicu:14-18,eicu,15.587739215050275,4.834958739684922,power
+visit-length strata,eicu:19-25,eicu,21.32061579651941,8.309827456864216,power
+visit-length strata,mimic_iv:1-2,mimic_iv,1.6068256354195136,2.054763690922731,power
+visit-length strata,mimic_iv:3-4,mimic_iv,3.5060183339976088,2.159289822455614,coverage
+visit-length strata,mimic_iv:5-6,mimic_iv,5.497097877077205,2.738934733683421,power
+visit-length strata,mimic_iv:7-9,mimic_iv,7.97848303541566,2.786446611652913,power
+visit-length strata,mimic_iv:10-13,mimic_iv,11.37704918032787,3.024006001500375,power
+visit-length strata,mimic_iv:14-18,mimic_iv,15.726128986400038,3.499124781195299,power
+visit-length strata,mimic_iv:19-25,mimic_iv,21.32492167718124,4.164291072768192,power
+visit-length strata,mimic_iv:26-39,mimic_iv,30.225659791528056,5.095523880970243,power
+visit-length strata,mimic:1-2,mimic,1.7238636363636364,1.0665166291572894,exponential
+visit-length strata,mimic:3-4,mimic,3.6050420168067214,2.9004751187796947,coverage
+visit-length strata,mimic:5-6,mimic,5.5364356435643565,6.254813703425857,power
+visit-length strata,mimic:7-9,mimic,8.338804472477063,4.316329082270567,power
+visit-length strata,mimic:10-13,mimic,11.446994290831748,4.230807701925482,power
+visit-length strata,mimic:14-18,mimic,15.806576871738867,4.620405101275319,power
+visit-length strata,mimic:19-25,mimic,21.282462391132224,6.463865966491623,power
+visit-length strata,mimic:26-39,mimic,30.100775193798448,9.048512128032009,power
+visit-length strata,synthea_covid_10k:1-2,synthea_covid_10k,1.1212274277055183,2.479369842460615,power
+visit-length strata,synthea_covid_10k:3-4,synthea_covid_10k,3.503454231433506,2.632408102025506,coverage
+visit-length strata,synthea_covid_10k:5-6,synthea_covid_10k,5.480415430267063,2.657914478619655,power
+visit-length strata,synthea_covid_10k:7-9,synthea_covid_10k,7.735388310648519,3.4103525881470365,power
+visit-length strata,synthea_covid_10k:10-13,synthea_covid_10k,11.04936170212766,2.611152788197049,power
+cross-corpus,eicu,eicu,4.038115564213482,2.3323330832708176,power
+cross-corpus,mimic_iv,mimic_iv,9.989786825453844,3.0905226306576643,power
+cross-corpus,mimic,mimic,11.82108360519414,3.7366841710427607,power
+code-type ladder,mimic_roll3,mimic_roll3,10.972685984775795,3.8792198049512376,power
+patient-level union,mimic_union,mimic_union,13.902813227498386,5.291072768192048,power
+V-ladder (vocabulary),mimic_v128,mimic_v128,6.438623424806499,2.681170292573144,power
+V-ladder (vocabulary),mimic_v2048,mimic_v2048,11.409070555875392,3.841210302575644,power
+V-ladder (vocabulary),mimic_v32,mimic_v32,3.677541098957334,1.9442360590147536,coverage
+V-ladder (vocabulary),mimic_v512,mimic_v512,9.470734983688352,3.403600900225056,power
+non-EHR (MovieLens),movielens,movielens,19.98312016914492,21.75318829707427,exponential
+cross-corpus,synthea_covid_10k,synthea_covid_10k,2.139255726746556,2.186046511627907,power

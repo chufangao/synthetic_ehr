@@ -94,6 +94,15 @@ EHR_TEST_PATIENTS = {"mimic": 1000, "synthea_covid_10k": 1000, "eicu": 1000, "mi
 # from it — is byte-identical to `mimic`'s at every rung. That identity is what
 # makes the rungs comparable; make_cardinality_ladder.py asserts it.
 EHR_TEST_PATIENTS.update({f"mimic_v{v}": 1000 for v in (32, 128, 512, 2048)})
+# paper1 ICLR Tier-1 corpora (paper1/tools/make_e1_datasets.py):
+#   mimic_union  E1.3(c) patient-level union -- a SEPARATE conditioning regime,
+#                fitted apart from the visit-length ladder (plan §2.1)
+#   mimic_roll3  E1.3(b) code-type ladder, ICD-9 rolled up to the category level
+#   movielens    E1.8 non-EHR set corpus (sessions of rated movies)
+# Same 1000-patient holdout as every other EHR corpus so the split protocol,
+# and therefore the phi ceilings, stay comparable.
+EHR_TEST_PATIENTS.update({"mimic_union": 1000, "mimic_roll3": 1000,
+                          "movielens": 1000})
 EHR_SPLIT_SEED    = 42
 
 
