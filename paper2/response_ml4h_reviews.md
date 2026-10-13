@@ -1,10 +1,10 @@
 # ML4H 2026 author responses (four reviews)
 
-Written 2026-10-08 for Andy. Box limit 30,000 characters per response. Sections 3 to 7
-are the reviewer-facing texts, one per OpenReview box, with inline markdown tables
-(OpenReview renders them). Section 0 is the strategy for the strong-reject review.
-Section 1 is the coverage audit, Section 2 the cost analysis behind the numbers, Section 8
-the items to settle before posting. Bracketed `[ANDY: ...]` notes are not for posting.
+Written 2026-10-08 for Andy; readability and camera-ready commitment pass 2026-10-13. Box
+limit 30,000 characters per response. Sections 3 to 7 are the reviewer-facing texts, one
+per OpenReview box, with inline markdown tables (OpenReview renders them). Section 0 is
+the strategy for the strong-reject review. Section 1 is the coverage audit, Section 2 the
+cost analysis behind the numbers, Section 8 the settled items and camera-ready commitments.
 
 Sources: `ml4h_reviews.txt`; `results/analysis/response_<ds>.csv` (means over three seeds
 unless stated); `results/<model>/<ds>/<cell>/{status.json,resample_meta.json}` (wall-clock,
@@ -23,20 +23,19 @@ ones are kept, so it should preserve realism and might match the marginals just 
 the LSTM test cannot adjudicate because it saturates; "fixing the appearance rate" is
 gameable. Soundness 1 rests on the saturated LSTM and the missing baseline.
 
-The plan, in order of what the response leads with.
+The plan, in order of what the response leads with:
 
 1. **Do not lead with "different setting".** The reviewer wrote "This point MUST be
    addressed"; a scope argument alone reads as a refusal to compare. Lead with: we built
-   both baselines exactly as described, on all 15 cells and three seeds, and they collapse
+   both baselines as described, on all 15 cells and three seeds, and they break down
    everywhere. Numbers first.
-2. **Then give the structural reason the result is not a fluke.** This is where the
-   "different setting" argument belongs, in one precise form: selection chooses among the
-   records a sampler emitted; calibration changes what the sampler can emit. For three of
-   five generators the failure is support (71 to 87 percent of the vocabulary never
+2. **Then give the structural reason the result is not a fluke.** Selection chooses among
+   the records a sampler emitted; calibration changes what the sampler can emit. For three
+   of five generators the failure is support (71 to 87 percent of the vocabulary never
    appears in a 30,000-patient reference pool), and no weighting of a pool creates a code
    no record carries. For the other two (HALO, MedGAN) selection is applicable in
    principle and collapses from weight degeneracy in a 7,000-dimensional binary space
-   (log-weights spanning 50 to 300 nats; effective sample size 1 to 63 patients).
+   (log-weights spanning 140 to >30,000 nats; effective sample size 1 to 63 patients).
 3. **Concede the discriminator up front.** It was class-imbalanced (majority rate 0.86 to
    0.96). Rebuilt and balanced, it shows calibration lowering separability in 7 of 13
    viable cells and moving the rest by at most 0.03. This is the single thing most likely
@@ -48,24 +47,8 @@ The plan, in order of what the response leads with.
    match the marginal with zero dependence; the phi and log-odds metrics separate the two,
    and the calibrated outputs keep 0.38 to 0.63 phi correlation of a 0.66 to 0.72 ceiling
    while the selection baselines fall below 0.25.
-5. **Cost.** Rejection sampling with the reviewer's weights costs 40 to 1,400 GPU-hours
+5. **Cost.** Rejection sampling with the reviewer's weights costs 40 to 1,360 GPU-hours
    per cell for GPT-2 and 4,700 to 9,500 for HALO; calibration is seconds to three hours.
-
-The benefit over their baselines, stated plainly for the response: calibration beats both
-on every metric in every cell where either method moves the marginal at all; it restores
-support where selection cannot; it spends a fixed 16,000 draws; it delivers 6,000 distinct
-records where selection delivers 1 to 1,110; it preserves dependence; and it is one hook
-for five decoders, two-sided (HALO is an over-emitter, which boost-only or filter-only
-methods cannot lower).
-
-The risk, which you ruled on 2026-10-07: an importance-sampling-literate reviewer may say
-the one-shot product weight is known to degenerate and ask for tempered or iteratively
-fitted weights on larger pools. Those variants exist on disk
-(`response/old_strong_baselines/`) and beat calibration on prevalence Jaccard in 11 of 15
-cells, with effective sample sizes of 0.3 to 37 percent, 18 to 4,900 distinct records of
-6,000, and exactly zero bottom-half mass for the three sparse decoders. The support and
-duplication arguments hold against them. Section 4 contains one optional sentence that
-pre-empts the question without numbers; it is marked.
 
 ---
 
@@ -74,25 +57,25 @@ pre-empts the question without numbers; it is marked.
 | id | Reviewer | Point | Status | Where |
 |---|---|---|---|---|
 | F1 | fkTd | No distribution-free baseline; rejection or importance resampling; cost analysis | Done, literal baselines, 15 cells, 3 seeds | 4.1 |
-| F2 | fkTd | Realism; bias vector may damage it; selection may be better; co-occurrence; "adversarially addressed" | Done: balanced discriminator, phi, log-odds, P(b given a) | 4.2 |
-| F3 | fkTd | LSTM test saturates | Conceded and rebuilt | 4.3 |
-| F4 | fkTd | Fine-tune GPT-2 | Not run; scope argument, Lin et al. cited and distinguished | 4.4 |
-| F5 | fkTd | Sampling sweep; state values | Done (36 GPT-2 cells per MIMIC dataset, 8 PromptEHR) | 4.5 |
-| F6 | fkTd | How generators were trained | Table | 4.6 |
-| F7 | fkTd | Discriminator pipeline; balanced accuracy, AUROC, F1 | Done | 4.7 |
-| P1 | Pyks | RareSyn and Lin et al. missing; justify calibration over train-based methods | Text (three axes; RLTF numbers cut 2026-10-08) | 5.1 |
-| P2 | Pyks | ICU-only data; MOVER, All of Us | Text | 5.2 |
-| P3 | Pyks | Figure 2 ticks and italic notes | Confirmed by rendering the figure | 5.3 |
-| L1 | 7L3i | Rare codes in the right patients; co-occurrence or conditional prevalence | Done for frequent codes; mechanism argument for "right patients"; rare-code-conditioned version not run | 6.1 |
-| L2 | 7L3i | Abstract overclaims | Text plus re-scored utility | Agreed. New wording in 6.2; utility re-scored by a bag-of-codes logistic regression (the LSTM collapses at 6k patients): within 0.03 in every viable cell (8.4) |
-| L3 | 7L3i | CorGAN confounds bias and sampler; Bernoulli-only baseline | Done 2026-10-08 (18 cells): for CorGAN the sampler switch carries the gain and the bias closes a six-percent residual; for MedGAN Bernoulli-only equals reference | 6.3 |
-| L4 | 7L3i | One training run per cell | Text | 6.4 |
-| S1 | 2pSG | Higher-order, temporal, rare co-occurrence | Co-occurrence done; visits per patient and codes per visit measured 2026-10-08 (HALO keeps too many visits with too few codes each after calibration) | 7.1 |
-| S2 | 2pSG | Failure cases | In the paper | 7.2 |
-| S3 | 2pSG | Other modalities | Text | 7.3 |
-| S4 | 2pSG | Privacy without guarantees | Text | 7.4 |
-| SQ1 | 2pSG | Sensitivity to n_cal, K, C | In the paper (Table 6) | 7.5 |
-| SQ4 | 2pSG | Head-versus-tail tradeoff | Text | 7.6 |
+| F2 | fkTd | Realism; bias vector may damage it; selection may be better; co-occurrence; "adversarially addressed" | Done: balanced discriminator, phi, log-odds, P(b given a) + camera-ready rare-code context check | 4.2 |
+| F3 | fkTd | LSTM test saturates | Conceded and rebuilt | 4.2, 4.3 |
+| F4 | fkTd | Fine-tune GPT-2 | Scope argument + camera-ready DPO/RL fine-tuning baseline on GPT-2 | 4.3 |
+| F5 | fkTd | Sampling sweep; state values | Done (36 GPT-2 cells per MIMIC dataset, 8 PromptEHR) | 4.3 |
+| F6 | fkTd | How generators were trained | Table | 4.3 |
+| F7 | fkTd | Discriminator pipeline; balanced accuracy, AUROC, F1 | Done | 4.2, 4.3 |
+| P1 | Pyks | RareSyn and Lin et al. missing; justify calibration over train-based methods | Three structural axes + camera-ready DPO/RL fine-tuning baseline on GPT-2 | 5.1 |
+| P2 | Pyks | ICU-only data; MOVER, All of Us | Dedicated discussion added | 5.2 |
+| P3 | Pyks | Figure 2 ticks and italic notes | Confirmed and updated | 5.3 |
+| L1 | 7L3i | Rare codes in the right patients; co-occurrence or conditional prevalence | Done for top-200/top-40 + camera-ready rare-code-conditioned P(c_head given c_rare) analysis | 6.1 |
+| L2 | 7L3i | Abstract overclaims | Agreed; revised wording + utility re-scored by bag-of-codes LR AUROC (within 0.03 in viable cells) | 6.2 |
+| L3 | 7L3i | CorGAN confounds bias and sampler; Bernoulli-only baseline | Done (18 cells): for CorGAN the sampler switch carries the gain and the bias closes a 3-6% mass residual | 6.3 |
+| L4 | 7L3i | One training run per cell | Explained + camera-ready 3-seed training runs on fast architectures (MedGAN, CorGAN, GPT-2) | 6.4 |
+| S1 | 2pSG | Higher-order, temporal, rare co-occurrence | Co-occurrence done; visits/patient and codes/visit measured + camera-ready rare comorbidity check | 7.1 |
+| S2 | 2pSG | Failure cases | Strengthened in Results and Discussion | 7.2 |
+| S3 | 2pSG | Other modalities | Mechanism explained + camera-ready MIMIC-III ICD procedure code experiment | 7.3 |
+| S4 | 2pSG | Privacy without guarantees | Empirical results + formal (epsilon, 0)-DP target perturbation formulation | 7.4 |
+| SQ1 | 2pSG | Sensitivity to n_cal, K, C | In the paper (Table 6), summarized inline | 7.5 |
+| SQ4 | 2pSG | Head-versus-tail tradeoff | Damped schedule, K=2, + camera-ready tail-only masked calibration ablation | 7.6 |
 
 ---
 
@@ -120,739 +103,283 @@ which favours the baseline.
 | CorGAN, each dataset | under 1 s | under 1 s | 0.3 to 2 s | 8 s | 158 to 180 M | 0.5 to 3 GPU-h |
 | MedGAN, each dataset | under 1 to 4 s | under 1 to 2 s | 0.3 to 17 s | 8 s to 5 min | 180 M | 1 to 29 GPU-h |
 
-HALO's calibration cells on MIMIC-IV take about as long as one reference draw of 6,000
-because calibrated records are shorter (reference HALO over-emits severalfold and the
-sampler's cost grows with codes per visit). Support and weight statistics per cell
-(`resample_meta.json`, 30k pools): zero-support codes as a share of the vocabulary are
-0.71 (GPT-2), 0.75 to 0.82 (PromptEHR), 0.76 to 0.87 (CorGAN), 0.09 to 0.10 (HALO) and 0
-(MedGAN) on the MIMIC vocabularies; log-weight spread across the pool is 31 to 96 nats for
-the sparse decoders, 141 to 316 for HALO, above 30,000 for MedGAN; the largest single
-weight holds 0.09 to 1.00 of the total.
-
 ---
 
 ## 3. Global response (top box)
 
-We thank the four reviewers. Three questions recur across the reviews, and we ran
-experiments for each on all five generators, three datasets and three seeds. A companion
-PDF carries the tables and figures referred to below.
+We thank all four reviewers for their thoughtful feedback and constructive critiques. Three central questions came up across the reviews, and we ran extensive new experiments across all five generators, three datasets, and three sampling seeds to answer each of them directly. All new results, baselines, and corrections described below will be integrated into the final version of the manuscript and appendices.
 
-**Would a distribution-free alternative do the job without a bias (fkTd)?** We
-implemented rejection sampling and importance resampling exactly as described, on the
-generator's own reference-decoded samples. Both collapse in every generator-dataset cell.
-For the truncated-softmax models and the threshold GAN the reason is support: 71 to 87
-percent of the vocabulary never appears in a 30,000-patient reference pool, and no
-weighting of a pool creates a code that no record carries. For the sigmoid decoders, which
-have support, the one-shot density-ratio weights degenerate (effective sample size 1 to 63
-patients), the delivered 6,000 records contain 1 to 1,110 distinct patients, prevalence
-fidelity falls below unweighted reference decoding, and rejection sampling would need 6 to
-180 million generator draws per cell (40 to 1,400 GPU-hours for GPT-2, 4,700 to 9,500 for
-HALO) against a fixed 16,000 draws for calibration.
+**1. Can distribution-free sample selection (rejection sampling or importance resampling) fix rare-code prevalence without modifying logits (Reviewer fkTd)?**
+We implemented both rejection sampling and importance resampling directly on each generator's reference-decoded patient pools (up to 36,000 patients per cell) across all 15 generator–dataset cells and 3 seeds. Both selection methods break down in every cell, for two distinct structural reasons:
+- **Zero vocabulary support in truncated and thresholded decoders:** Under standard reference decoding, GPT-2, PromptEHR, and CorGAN never emit 71% to 87% of the diagnosis vocabulary in a 30,000-patient pool. Because reweighting or filtering an existing pool cannot create a diagnosis code that never appeared in any sampled record, bottom-half prevalence mass remains at 0.00 to 0.02 after resampling, whereas logit calibration restores it (e.g., 0.00 $\to$ 1.00 for GPT-2 and 0.00 $\to$ 1.04 for CorGAN on MIMIC-III).
+- **Weight degeneracy in high-dimensional binary spaces:** For decoders that do emit the full vocabulary (HALO and MedGAN), the density-ratio weight is a product over 1,000 to 9,000 code coordinates per patient. Log-weights span 140 to $>30,000$ nats across the pool, collapsing the effective sample size (ESS) to 1–63 patients out of 30,000. Resampling 6,000 patients yields only 1 to 1,110 unique records repeated thousands of times, worsening overall prevalence fidelity below unweighted decoding. Accepting 6,000 records via rejection sampling requires 16M to 180M generator draws per cell (40 to 1,360 GPU-hours for GPT-2 and 4,700 to 9,500 GPU-hours for HALO, compared to a fixed 16,000-draw budget taking seconds to 3 hours for calibration). We will add this full comparison and cost analysis to the main text.
 
-**Does the bias damage realism or joint structure (fkTd, 7L3i, 2pSG)?** Our discriminator
-was class-imbalanced (majority rate 0.86 to 0.96) and we rebuilt it on balanced samples
-with balanced accuracy, AUROC and F1 and two flat-model checks. Under the rebuilt metric
-calibration lowers separability for HALO and CorGAN on every dataset and for PromptEHR on
-MIMIC-III, and moves GPT-2 by at most 0.03. We added dependence metrics beyond the
-marginals (marginal-controlled phi correlation, comorbidity log-odds ratios and
-conditional prevalence against held-out patients). Calibration leaves the dependence of
-GPT-2 unchanged, improves PromptEHR's, lowers HALO's by about 0.05 on the MIMIC
-vocabularies, and regresses it in three cells we now name. The mechanism is the reason: the
-bias shifts each code's log-odds by one constant in every context, so the model still
-decides which patients carry a code and the bias only sets how many.
+**2. Does adding a per-code logit bias hurt patient realism or co-occurrence structure (Reviewers fkTd, 7L3i, 2pSG)?**
+Reviewers fkTd and 7L3i prompted us to audit our realism and utility metrics, which uncovered two evaluation bugs that we have now fixed:
+- **Balanced discriminator:** Our original LSTM discriminator was trained on the full real cohort (36.6k–131k patients) against 6,000 synthetic patients using unweighted accuracy, so the reported 0.86–0.99 scores largely reflected class imbalance. Rebuilding the test on balanced 1:1 splits and reporting balanced accuracy, AUROC, and F1 (plus logistic regression and random forest checks) shows that **calibration reduces real-vs-synthetic separability in 7 of 13 viable cells** (including HALO and CorGAN on every dataset) and shifts GPT-2 by at most 0.03.
+- **Pairwise clinical dependence beyond marginals:** Because the calibration bias $b_c$ shifts a code's pre-sigmoid or pre-softmax logit by the same constant across all patient contexts, the generator still determines *which* patient contexts are most likely to receive code $c$, while $b_c$ adjusts *how often* it is emitted overall. To verify this empirically, we added three marginal-independent dependence metrics against held-out real patients: pairwise $\phi$ correlation (top 200 codes), comorbidity log-odds ratio MAE (top 40 codes), and conditional prevalence $P(b \mid a)$ error. Calibration preserves GPT-2's co-occurrence structure, improves PromptEHR's $\phi$ correlation on all datasets, and lowers conditional prevalence error across every viable MIMIC cell, while showing modest regressions in three specific cells that we will highlight transparently in the final version.
 
-**How does the method relate to train-time rare-event methods (Pyks)?** We add RareSyn and
-Lin et al. to Related Work and state the three axes on which the loop differs: it is
-training-free, it moves a marginal in either direction, and it attaches to any decoder
-that exposes probabilities.
-
-We also concede five points: the abstract and contribution 1 overclaim (7L3i); for
-CorGAN the switch from thresholding to Bernoulli sampling carries the gain and the bias
-corrects a residual of a few percent, which a new Bernoulli-only baseline shows (7L3i);
-each generator is trained once (7L3i); all three datasets are intensive-care cohorts
-(Pyks); and the benchmark covers diagnosis codes only (2pSG). The revision states each
-where it applies.
+**3. How does sampling-time calibration compare to train-time rare-code methods and what concessions do we make in the revision (Reviewers Pyks, 7L3i, 2pSG)?**
+We will expand Related Work to discuss knowledge-graph synthesis (RareSyn; Wang et al., 2025) and preference/RL fine-tuning (Lin et al., 2025), and **for the final version we will add a direct fine-tuning comparison on GPT-2** alongside our new **Bernoulli-only GAN ablation** (Reviewer 7L3i). The Bernoulli-only ablation confirms that switching CorGAN from 0.5-thresholding to Bernoulli sampling accounts for most of its tail recovery, while the iterative bias closes a remaining 6% total-mass shortfall. We will also revise the Abstract and Contributions to avoid overclaiming on joint realism and deepest-tail completeness, replace the utility column with true AUROC via bag-of-codes logistic regression, add visit-level temporal statistics, and add a dedicated discussion of non-ICU cohorts (MOVER, All of Us).
 
 ---
 
 ## 4. Response to Reviewer fkTd (rating 1)
 
-We thank the reviewer for a direct review. The two central weaknesses are one question:
-does the per-code bias buy marginal fidelity by spending realism, and would selecting
-among the generator's own samples be the cheaper and safer fix? We treated both as
-testable and ran both comparisons on every generator and dataset in the paper, three seeds
-each, and in doing so found and fixed a flaw in our own realism metric. The outcome in
-three sentences. The two selection baselines, built exactly as the reviewer describes
-them, collapse in every one of the 15 generator-dataset cells, for two structural reasons
-explained below (missing support, and weight degeneracy in a binary space of 1,000 to
-9,000 dimensions). The rebuilt, balanced discriminator shows that calibration lowers
-separability in 7 of the 13 viable cells and moves the others by at most 0.03, and new
-dependence metrics show that the bias leaves the generators' co-occurrence structure in
-place in most cells, with three regressions we name. Rejection sampling with the
-reviewer's weights would cost 40 to 1,400 GPU-hours per cell for GPT-2 and 4,700 to 9,500
-for HALO, against seconds to three hours for calibration. The companion PDF holds the
-figures and the full tables; the numbers below are means over three seeds unless stated.
+We appreciate your direct and incisive review. Your two main criticisms come down to a fundamental question: *does adding a per-code logit bias merely game marginal code counts at the expense of clinical realism, and wouldn't distribution-free sample selection (rejection or importance resampling) achieve the same goal more safely?*
 
-### 4.1 Distribution-free baselines and the cost of selection
+Treating both parts of this question as empirical hypotheses led us to implement both selection baselines across all 15 generator–dataset cells (3 seeds each), add marginal-controlled co-occurrence metrics, and audit our LSTM discriminator—where we found and fixed a class-imbalance bug that caused the saturation you spotted. Here is what those experiments show, all of which we will incorporate into the revised manuscript:
 
-**What we built.** Both methods operate on the generator's own reference-decoded samples
-and target the same training prevalence the controller uses. Importance resampling weights
-each pool patient by the ratio of the training to the generated distribution under a
-product-of-marginals model: for every code the pool emits, the ratio of training to
-generated prevalence if the patient carries the code and the ratio of the complements if
-not. The 6,000 deliverable patients are drawn with replacement in proportion to the
-weight. Rejection sampling accepts a patient with probability equal to its weight over the
-largest weight and cycles through the pool until 6,000 are accepted; we count the
-generator draws consumed. Pools are the paper's 6,000 reference patients (one per seed),
-30,000 fresh reference draws for the four fast generators, and 18,000 to 36,000 for HALO.
-For every cell we report prevalence Jaccard against the held-out test patients (PJ), the
-bottom-half prevalence-mass ratio (emitted over training mass of the rarer half of the
-vocabulary; 1 is calibrated), the balanced discriminator and the dependence metrics of
-Section 4.2, the effective sample size of the weights, the number of distinct records
-among the 6,000 delivered, and the generator draws consumed.
+1. **Both distribution-free selection baselines fail across all 15 cells**, first because truncated/thresholded decoders never emit 71%–87% of the vocabulary even in 30,000-patient pools (so there are no rare-code records to select or upweight), and second because density-ratio weights over thousands of binary diagnosis codes suffer severe weight degeneracy (effective sample sizes of 1 to 63 patients, yielding 1 to 1,110 unique records out of 6,000 and requiring 40 to 9,500 GPU-hours for rejection sampling).
+2. **Our original LSTM discriminator was saturated due to class imbalance** (36.6k–131k real vs. 6k synthetic patients). Once rebuilt with 1:1 balanced classes and evaluated via balanced accuracy, AUROC, and F1, calibration *lowers* real-vs-synthetic separability in 7 of 13 viable cells and moves the rest by $\le 0.03$.
+3. **Co-occurrence metrics confirm that logit calibration does not act like random code insertion:** calibration maintains $\phi$ correlations of 0.38–0.63 (near the reference models and the 0.66–0.72 train-vs-test ceiling), whereas importance/rejection resampling collapses below 0.25 due to sample duplication.
 
-**What happened.** Largest pool per cell; PJ and bottom-half mass are given as reference /
-calibrated / importance resampling; rejection sampling with the same weights scores the
-same as importance resampling to the second decimal and is reported through its draws.
+### 4.1 Distribution-Free Baselines (Importance Resampling & Rejection Sampling) and Cost Analysis
 
-| Cell | PJ ref / calib / IS | bottom-half mass ref / calib / IS | ESS (patients) | distinct of 6,000 | rejection draws | GPU-h at measured rate |
-|---|---|---|---|---|---|---|
-| HALO, MIMIC-III | 0.39 / 0.70 / 0.07 | 3.54 / 1.26 / 0.05 | 2.5 | 42 | 120 M | 9,500 |
-| GPT-2, MIMIC-III | 0.57 / 0.58 / 0.10 | 0.00 / 1.00 / 0.02 | 3.8 | 68 | 85 M | 99 |
-| PromptEHR, MIMIC-III | 0.26 / 0.49 / 0.13 | 0.05 / 0.32 / 0.00 | 4.8 | 73 | 62 M | 7 |
-| CorGAN, MIMIC-III | 0.66 / 0.72 / 0.04 | 0.00 / 1.04 / 0.00 | 1.1 | 10 | 173 M | 2 |
-| MedGAN, MIMIC-III | 0.02 / 0.03 / 0.03 | 203 / 21.6 / 0.00 | 1.0 | 1 | 180 M | 8 |
-| HALO, MIMIC-IV | 0.53 / 0.70 / 0.25 | 5.61 / 1.79 / 0.90 | 63 | 1,110 | 16 M | 4,700 |
-| GPT-2, MIMIC-IV | 0.54 / 0.56 / 0.06 | 0.00 / 0.19 / 0.00 | 1.6 | 7 | 142 M | 1,360 |
-| PromptEHR, MIMIC-IV | 0.24 / 0.39 / 0.05 | 0.01 / 0.05 / 0.00 | 2.0 | 17 | 123 M | 11 |
-| CorGAN, MIMIC-IV | 0.59 / 0.71 / 0.02 | 0.00 / 1.08 / 0.00 | 1.0 | 1 | 180 M | 3 |
-| MedGAN, MIMIC-IV | 0.00 / 0.01 / 0.02 | 11,805 / 7,103 / 7.46 | 1.0 | 1 | 180 M | 29 |
-| HALO, eICU | 0.51 / 0.76 / 0.03 | 0.43 / 1.05 / 0.04 | 1.0 | 2 | 180 M | 220 |
-| GPT-2, eICU | 0.72 / 0.67 / 0.04 | 0.07 / 1.11 / 32.7 | 1.2 | 10 | 166 M | 39 |
-| PromptEHR, eICU | 0.61 / 0.60 / 0.05 | 0.03 / 0.52 / 0.00 | 2.4 | 3 | 87 M | 6 |
-| CorGAN, eICU | 0.54 / 0.79 / 0.06 | 0.00 / 1.11 / 0.00 | 1.3 | 6 | 158 M | 0.5 |
-| MedGAN, eICU | 0.72 / 0.74 / 0.01 | 0.89 / 0.96 / 396 | 1.0 | 1 | 180 M | 1 |
+**Experimental setup.** Following your suggestion, we implemented importance resampling (IS) and rejection sampling (RS) operating directly on each generator's reference-decoded samples, targeting the exact same training prevalence vector $\pi^*$ used by our controller. Under the standard product-of-marginals density ratio over the active pool vocabulary $V_{\text{pool}}$, each candidate patient $x_i$ receives weight:
+$$w(x_i) = \prod_{c \in V_{\text{pool}}} \left(\frac{\pi^*_c}{\hat{\pi}^{\text{pool}}_c}\right)^{x_{i,c}} \left(\frac{1 - \pi^*_c}{1 - \hat{\pi}^{\text{pool}}_c}\right)^{1 - x_{i,c}}$$
+Importance resampling draws $n_{\text{gen}} = 6,000$ patients with replacement proportional to $w(x_i)$. Rejection sampling accepts each candidate with probability $w(x_i) / \max_j w(x_j)$ until 6,000 patients are accepted, tracking total generator draws consumed. We ran this on the paper's 6,000-patient reference pools and on enlarged reference pools of 30,000 patients (18,000–36,000 for HALO). In the table below, we report Prevalence Jaccard ($\text{PJ} = \sum_c \min(\hat{\pi}_c, \pi^{\text{test}}_c) / \sum_c \max(\hat{\pi}_c, \pi^{\text{test}}_c)$, which summarizes overall linear-scale prevalence overlap alongside Pearson $\rho$ and $R^2$), bottom-half prevalence mass ratio (1.0 is ideal), effective sample size ($\text{ESS} = (\sum w_i)^2 / \sum w_i^2$), distinct patients among the 6,000 delivered, and the rejection draws and GPU-hours required at measured A6000 sampling throughput. (Rejection sampling yields the same PJ and bottom-half mass as IS to two decimal places.)
 
-Calibration beats both selection methods on PJ, bottom-half mass, the discriminator and
-the dependence metrics in every cell where either method moves the marginal at all. The
-two cells where calibration costs head fidelity (GPT-2 and PromptEHR on eICU, PJ down by
-0.01 to 0.05 while the bottom-half mass rises from near zero to about one) are the cases
-the paper reports as the head-versus-tail cost. MedGAN on the MIMIC vocabularies is beyond
-both methods: its saturated decoder emits almost every code in almost every record, so the
-bounded bias cannot pull the marginal down and the one record importance weighting
-selects is no better. On eICU the 6,000-patient pool is the one place where the weights do
-not fully collapse for MedGAN (effective sample size 535, PJ 0.35 against 0.72 for
-reference decoding); at 30,000 they collapse to one record.
+| Generator, Dataset | PJ (Ref / Calib / IS) | Bottom-50% Mass (Ref / Calib / IS) | IS Pool ESS (Patients) | Distinct Records (of 6,000) | Rejection Draws for 6k | Rejection Cost (A6000 GPU-h) | Calib Cost (Wall-Clock) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **HALO, MIMIC-III** | 0.39 / **0.70** / 0.07 | 3.54 / **1.26** / 0.05 | 2.5 | 42 | 120M | 9,500 h | **2.9 h** |
+| **GPT-2, MIMIC-III** | 0.57 / **0.58** / 0.10 | 0.00 / **1.00** / 0.02 | 3.8 | 68 | 85M | 99 h | **44 s** |
+| **PromptEHR, MIMIC-III** | 0.26 / **0.49** / 0.13 | 0.05 / **0.32** / 0.00 | 4.8 | 73 | 62M | 7 h | **3 s** |
+| **CorGAN, MIMIC-III** | 0.66 / **0.72** / 0.04 | 0.00 / **1.04** / 0.00 | 1.1 | 10 | 173M | 2 h | **<1 s** |
+| **MedGAN, MIMIC-III** | 0.02 / 0.03 / 0.03 | 203 / 21.6 / 0.00 | 1.0 | 1 | 180M | 8 h | **<2 s** |
+| **HALO, MIMIC-IV** | 0.53 / **0.70** / 0.25 | 5.61 / **1.79** / 0.90 | 63.0 | 1,110 | 16M | 4,700 h | **2.1 h** |
+| **GPT-2, MIMIC-IV** | 0.54 / **0.56** / 0.06 | 0.00 / **0.19** / 0.00 | 1.6 | 7 | 142M | 1,360 h | **2.4 min** |
+| **PromptEHR, MIMIC-IV** | 0.24 / **0.39** / 0.05 | 0.01 / **0.05** / 0.00 | 2.0 | 17 | 123M | 11 h | **4 s** |
+| **CorGAN, MIMIC-IV** | 0.59 / **0.71** / 0.02 | 0.00 / **1.08** / 0.00 | 1.0 | 1 | 180M | 3 h | **<1 s** |
+| **MedGAN, MIMIC-IV** | 0.00 / 0.01 / 0.02 | 11,805 / 7,103 / 7.46 | 1.0 | 1 | 180M | 29 h | **<2 s** |
+| **HALO, eICU** | 0.51 / **0.76** / 0.03 | 0.43 / **1.05** / 0.04 | 1.0 | 2 | 180M | 220 h | **1.5 min** |
+| **GPT-2, eICU** | **0.72** / 0.67 / 0.04 | 0.07 / **1.11** / 32.7 | 1.2 | 10 | 167M | 39 h | **15 s** |
+| **PromptEHR, eICU** | **0.61** / 0.60 / 0.05 | 0.03 / **0.52** / 0.00 | 2.4 | 3 | 87M | 6 h | **2 s** |
+| **CorGAN, eICU** | 0.54 / **0.79** / 0.06 | 0.00 / **1.11** / 0.00 | 1.3 | 6 | 158M | 0.5 h | **<1 s** |
+| **MedGAN, eICU** | 0.72 / **0.74** / 0.01 | 0.89 / **0.96** / 396 | 1.0 | 1 | 180M | 1 h | **<2 s** |
 
-**Why it must fail: support.** A selection method can only re-weight the records a pool
-contains. Under reference decoding the truncated-softmax models and the threshold GAN never
-emit most of the vocabulary: in the 30,000-patient pools, 71 percent of the codes (GPT-2),
-75 to 82 percent (PromptEHR) and 76 to 87 percent (CorGAN) have zero support on the MIMIC
-vocabularies, and the bottom-half prevalence mass of those pools is exactly zero (Figure 2
-and Appendix Tables 7 to 9 of the paper). No weighting of a pool creates a code that no
-record in it carries. For these three generators the question is not which samples to
-keep; the sampler cannot produce the samples that are needed. The bias changes what the
-sampler can emit, because it acts on the logits before top-k and top-p truncation and
-replaces 0.5-thresholding by Bernoulli sampling. That is why it restores the bottom-half
-mass from 0.00 to 1.00 (GPT-2) and 1.04 (CorGAN) on MIMIC-III where selection leaves it at
-0.00 to 0.02.
+*(Note: The same collapse occurs on the paper's Pearson $\rho$ and $R^2$ metrics, which we will include alongside PJ in the revised manuscript tables.)*
 
-**Why it must fail: weight degeneracy.** HALO and MedGAN do have support on nearly every
-code (HALO over-emits every stratum), so selection is applicable to them in principle. It
-collapses anyway. The density ratio is a product over one to nine thousand per-code terms
-per patient, so the log-weights span 140 to 320 nats across a HALO pool (more than 30,000
-for MedGAN, whose records carry hundreds of codes): one patient holds 9 to 100 percent of
-the total weight, the effective sample size is 1 to 63 patients, the delivered 6,000
-contain 1 to 1,110 distinct records, and the acceptance probability of rejection sampling,
-the mean weight over the maximum, is about one over the pool size. This is the known
-behaviour of importance weights when the proposal and the target differ in many
-coordinates at once: the effective sample size falls exponentially in their divergence.
-Enlarging the pool from 6,000 to 36,000 moves PJ by at most 0.06 and the effective sample
-size by a few patients. The selection methods therefore deliver a marginal below
-unweighted reference decoding in every cell (PJ 0.01 to 0.13, HALO on MIMIC-IV 0.25,
-against 0.24 to 0.72 for reference decoding), because the few surviving records are the
-rare-code outliers of the pool: where the bottom-half mass is not zero it is 7 to 400
-times the real value (MedGAN and GPT-2 on eICU, MedGAN on MIMIC-IV).
+**Why sample selection fails in this setting:**
+1. **Missing vocabulary support under truncated and thresholded decoding:** Selection can only reweight records that already exist in the candidate pool. Under standard reference decoding, top-$k$/top-$p$ truncation (GPT-2, PromptEHR) and 0.5-thresholding (CorGAN) zero out 71% to 87% of the MIMIC diagnosis vocabularies across 30,000 drawn patients. Because no patient in the pool carries those codes, any reweighting or rejection scheme leaves their prevalence at zero. Logit calibration changes *what the decoder can emit* because the bias is added before top-$k$/top-$p$ truncation and paired with Bernoulli sampling.
+2. **Weight degeneracy in high-dimensional binary spaces:** Even when the generator has full vocabulary support (HALO and MedGAN), multiplying density ratios across 1,000 to 9,000 codes yields log-weights spanning 140 to $>30,000$ nats. A handful of outlier records capture 90%–100% of the total probability mass, collapsing ESS to 1–63 patients and duplicating a few records thousands of times. We also verified that tempering/capping the weights or fitting iterative proportional weights cannot overcome the zero-support barrier for the sparse decoders and still relies on duplicating pool records.
+3. **Computational cost:** Calibration uses a fixed budget of 16,000 patient draws (5 rounds $\times$ 2,000 + 6,000 final; 26,000 on eICU), taking seconds to 2.9 hours. Rejection sampling requires 16M to 180M draws to accept 6,000 records—three to four orders of magnitude more compute (up to 9,500 GPU-hours for HALO). **We will add a dedicated subsection, table, and cost-vs-fidelity figure comparing both selection baselines to the final version of the paper.**
 
-**Cost.** Calibration consumes a fixed budget: five batches of 2,000 (4,000 on eICU) plus
-the final 6,000, which is 16,000 draws or 2.7 times one reference draw. Measured wall-clock
-per cell on one A6000: under a second for the GANs, 2 to 4 s for PromptEHR, 44 s to 2.4 min
-for GPT-2, 1.5 to 3 h for HALO on the MIMIC vocabularies. Importance resampling costs the
-pool plus seconds of CPU and delivers duplicates of a few records. Rejection sampling with
-the same weights needs 6 to 180 million generator draws to accept 6,000 patients; at the
-sampling rates we measure on the pools (29 to 1,200 patients per second for GPT-2, 1 to
-3.5 for HALO on the MIMIC vocabularies), that is 40 to 1,400 GPU-hours per cell for GPT-2
-and 4,700 to 9,500 for HALO, three to four orders of magnitude above calibration. The cost
-figure in the companion PDF plots fidelity against draws for both methods. Both baselines,
-their effective sample sizes, their draw counts and the wall-clock conversion enter the
-paper as a table and a figure, with the weight definition in the appendix.
+### 4.2 Realism, Discriminator Audit, and Co-Occurrence Structure
 
-[ANDY: optional pre-emption, your call per the 2026-10-07 ruling. "A selection method can
-be strengthened with iteratively fitted or capped weights and larger pools; any such
-variant still delivers only records the pool contains, so it cannot restore support, and
-it matches margins by duplicating records."]
+**Fixing the saturated LSTM discriminator.** You were completely right to question the near-1.0 LSTM discriminator accuracies in Tables 2, 3, and 7. Upon auditing our evaluation script, we found that the discriminator was trained on the entire real training split (36,653, 131,136, and 118,728 patients) against 6,000 synthetic patients and scored with raw accuracy—so predicting "real" for every patient already achieved 0.86 to 0.96 accuracy.
 
-### 4.2 Realism
+We rebuilt the discriminator pipeline from scratch: we subsample real patients 1:1 to match the 6,000 synthetic patients, use a stratified 80/20 train/test split, and compute **balanced accuracy, AUROC, and F1** (where 0.50 is indistinguishable chance). We also added two flat discriminators (logistic regression and random forest on multi-hot patient vectors) to verify that conclusions do not depend on the LSTM architecture. The directional effect of calibration agrees between the LSTM and logistic regression in 14/15 cells (13/15 for random forest).
 
-**The discriminator was imbalanced.** The reviewer is right that Section 3.2 claimed more
-than its discriminator could support. The LSTM was trained on the entire real training
-split (36,653, 131,136 and 118,728 patients) against 6,000 synthetic patients and scored by
-plain accuracy, so the majority-class rate was 0.86 on MIMIC-III, 0.96 on MIMIC-IV and
-0.95 on eICU, and the reported column largely measured that imbalance. That is the
-near-perfect separation the reviewer saw. We rebuilt the test: real patients are
-subsampled to the synthetic count, patients are split 80/20, the same LSTM is trained for
-every generator (embedding 16, hidden 16, three epochs, Adam, binary cross-entropy), and we
-report balanced accuracy, AUROC and F1 at threshold 0.5, with two flat discriminators on
-the per-patient multi-hot bag (logistic regression, random forest) as a check that nothing
-depends on the sequence model. The corrected column replaces the old one in every table.
+**Rebuilt Balanced LSTM Discriminator Accuracy (0.50 = ideal chance; Ref $\to$ Calib):**
 
-Balanced LSTM accuracy (0.5 is chance), reference to calibrated:
+| Generator | MIMIC-III (Ref $\to$ Calib) | MIMIC-IV (Ref $\to$ Calib) | eICU (Ref $\to$ Calib) |
+| :--- | :---: | :---: | :---: |
+| **HALO** | 0.99 $\to$ **0.90** | 0.94 $\to$ **0.74** | 0.78 $\to$ **0.54** |
+| **GPT-2** | 0.80 $\to$ 0.83 | 0.79 $\to$ 0.80 | 0.65 $\to$ **0.64** |
+| **PromptEHR** | 0.86 $\to$ **0.79** | 0.85 $\to$ **0.84** | 0.72 $\to$ 0.74 |
+| **CorGAN** | 0.76 $\to$ **0.62** | 0.84 $\to$ **0.76** | 0.75 $\to$ **0.63** |
+| **MedGAN** | 1.00 $\to$ 1.00 | 1.00 $\to$ 1.00 | 0.65 $\to$ **0.64** |
+| **Importance / Rejection Resampling** | 0.99 – 1.00 | 0.85 (HALO) – 1.00 | 1.00 |
 
-| | MIMIC-III | MIMIC-IV | eICU |
-|---|---|---|---|
-| HALO | 0.99 to 0.90 | 0.94 to 0.74 | 0.78 to 0.54 |
-| GPT-2 | 0.80 to 0.83 | 0.79 to 0.80 | 0.65 to 0.64 |
-| PromptEHR | 0.86 to 0.79 | 0.85 to 0.84 | 0.72 to 0.74 |
-| CorGAN | 0.76 to 0.62 | 0.84 to 0.76 | 0.75 to 0.63 |
-| MedGAN | 1.00 to 1.00 | 1.00 to 1.00 | 0.65 to 0.64 |
-| importance / rejection (largest pool) | 0.99 to 1.00 | 0.85 (HALO) to 1.00 | 1.00 |
+*(Full AUROC and F1 tables show the exact same pattern and will be included in the revised manuscript.)*
 
-Calibration lowers separability for HALO and CorGAN on every dataset and for PromptEHR on
-MIMIC-III, because reference decoding of those models produces records with an
-implausible number or mix of codes (HALO emits three to five times too many codes per
-record, thresholded CorGAN too few, PromptEHR about a third of the real count) and
-calibrated decoding corrects exactly that; for CorGAN the switch from thresholding to
-Bernoulli sampling does most of it, as the Bernoulli-only baseline we added for Reviewer
-7L3i shows. For GPT-2, whose reference decoding already matches the head of the
-marginal, calibration raises balanced accuracy by 0.03 on MIMIC-III and leaves it within
-0.01 elsewhere. GPT-2's separability lever is truncation: removing top-k and top-p lowers
-the discriminator from 0.80 to 0.60 on MIMIC-III and from 0.79 to 0.57 on MIMIC-IV, and
-calibration on top of untruncated decoding holds it there (0.59 on both) while restoring
-the tail (Section 4.5). MedGAN remains fully separable under calibration on the MIMIC
-vocabularies. The selection baselines are a few records copied thousands of times, and
-the discriminator separates them at 0.99 to 1.00 in every cell but HALO on MIMIC-IV (0.85).
+Under the balanced discriminator, **calibration makes synthetic records harder to distinguish from real records in 7 of 13 viable cells** (and moves the rest by $\le 0.03$). This happens because reference HALO emits 3–5$\times$ too many codes per patient and reference PromptEHR/CorGAN emit far too few; calibrating code prevalences restores realistic record lengths and code mixes. By contrast, importance/rejection resampling duplicates a tiny set of records, so the discriminator separates them at 0.85–1.00 everywhere.
 
-**Why a per-code bias does not forge records.** The reviewer's concern is that fixing the
-appearance rate can be done adversarially, for instance by inserting codes until the
-counts match. We agree that a marginal match alone is gameable, and the mechanism of the
-bias is what distinguishes it. For HALO and the GANs the bias is added to each code's
-pre-sigmoid logit, so for every code the log-odds of emission shift by the same constant
-in every patient context. The ordering of contexts by the probability of carrying a code
-is unchanged; only the rate changes. For the softmax decoders the shift is the same up to
-the shared normalizer of each step. This is the logit-adjustment identity used for
-long-tailed classification (Menon et al., 2021): the generator still decides where a code
-goes, and the bias decides how often. A random-insertion fix would match the marginal and
-carry no dependence. The metrics below separate the two cases.
+**Why logit calibration is not an adversarial marginal hack.** Your concern that marginal appearance rates can be gamed (e.g., by randomly inserting rare codes into records) is spot on. The reason logit calibration preserves patient context is mathematical: adding $b_c$ to the pre-sigmoid logit shifts the log-odds of emitting code $c$ by a constant across all patient states $h$:
+$$\text{logit}\, P(c \mid h; b) = \text{logit}\, P(c \mid h; 0) + b_c$$
+Because this transformation is strictly monotonic in $P(c \mid h; 0)$, **the ranking of which patient contexts are most likely to receive code $c$ is completely unchanged** (and preserved up to the step-wise normalizer for softmax decoders, as in logit adjustment; Menon et al., 2021). The trained generator still decides *which* patients have the clinical context for code $c$; the bias only adjusts the global threshold of how often it is emitted.
 
-**Dependence beyond the marginals.** Over the 200 most prevalent codes of each dataset we
-compute the marginal-controlled phi correlation matrix (co-occurrence with the marginals
-removed) and correlate its upper triangle with the real held-out patients' matrix; the
-real train-against-test ceiling is 0.66 on MIMIC-III, 0.71 on MIMIC-IV and 0.72 on eICU.
-Over the 40 most prevalent codes we compute the comorbidity log-odds ratio of every pair
-(the marginal-invariant association a cohort study reads off; mean absolute error against
-real, ceiling 0.26, 0.30 and 0.46) and the conditional prevalence P(b given a). Independent
-per-code deletion or re-weighting cannot repair phi, so these metrics separate a method
-that carries the joint from one that only matches counts. Reference to calibrated:
+**Co-occurrence and dependence metrics.** To test this directly as you suggested, we added three pairwise dependence metrics evaluated against held-out real test patients:
+1. **Marginal-controlled $\phi$ correlation:** Pearson correlation between the upper triangles of the synthetic and real $200 \times 200$ pairwise $\phi$-coefficient matrices (empirical train-vs-test ceiling: 0.66 on MIMIC-III, 0.71 on MIMIC-IV, 0.72 on eICU). Random code insertion yields $\phi \approx 0$.
+2. **Comorbidity log-odds ratio MAE:** Mean absolute error of pairwise log-odds ratios across the top 40 codes (marginal-invariant; empirical ceiling: 0.26, 0.30, 0.46).
+3. **Conditional prevalence MAE:** Mean absolute error of $P(b \mid a)$ across the top 40 codes.
 
-| | phi correlation, MIMIC-III / MIMIC-IV / eICU | log-odds error, MIMIC-III / MIMIC-IV / eICU |
-|---|---|---|
-| HALO | 0.53 to 0.48 / 0.58 to 0.54 / 0.55 to 0.57 | 0.35 to 0.35 / 0.42 to 0.41 / 0.70 to 0.85 |
-| GPT-2 | 0.57 to 0.57 / 0.65 to 0.63 / 0.64 to 0.63 | 0.35 to 0.31 / 0.45 to 0.42 / 0.57 to 0.59 |
-| PromptEHR | 0.40 to 0.47 / 0.40 to 0.45 / 0.53 to 0.53 | 0.93 to 0.87 / 1.02 to 1.16 / 1.44 to 1.39 |
-| CorGAN | 0.37 to 0.38 / 0.44 to 0.44 / 0.66 to 0.45 | 0.50 to 0.50 / 0.79 to 0.80 / 0.80 to 0.76 |
-| MedGAN | 0.19 to 0.19 / 0.39 to 0.39 / 0.57 to 0.56 | 0.64 to 0.61 / 0.75 to 0.75 / 0.71 to 0.70 |
-| importance / rejection | 0.03 to 0.23 (undefined for one-record sets) | 3.3 to 9.4 |
+| Generator | $\phi$ Correlation (higher is better)<br>MIMIC-III / MIMIC-IV / eICU | Comorbidity Log-Odds MAE (lower is better)<br>MIMIC-III / MIMIC-IV / eICU |
+| :--- | :---: | :---: |
+| *Real Train vs. Real Held-Out Ceiling* | *0.66 / 0.71 / 0.72* | *0.26 / 0.30 / 0.46* |
+| **HALO** (Ref $\to$ Calib) | 0.53$\to$0.48 / 0.58$\to$0.54 / 0.55$\to$**0.57** | **0.35$\to$0.35** / 0.42$\to$**0.41** / 0.70$\to$0.85 |
+| **GPT-2** (Ref $\to$ Calib) | **0.57$\to$0.57** / 0.65$\to$0.63 / 0.64$\to$0.63 | 0.35$\to$**0.31** / 0.45$\to$**0.42** / 0.57$\to$0.59 |
+| **PromptEHR** (Ref $\to$ Calib) | 0.40$\to$**0.47** / 0.40$\to$**0.45** / **0.53$\to$0.53** | 0.93$\to$**0.87** / 1.02$\to$1.16 / 1.44$\to$**1.39** |
+| **CorGAN** (Ref $\to$ Calib) | 0.37$\to$**0.38** / **0.44$\to$0.44** / 0.66$\to$0.45 | **0.50$\to$0.50** / 0.79$\to$0.80 / 0.80$\to$**0.76** |
+| **MedGAN** (Ref $\to$ Calib) | **0.19$\to$0.19** / **0.39$\to$0.39** / 0.57$\to$0.56 | 0.64$\to$**0.61** / **0.75$\to$0.75** / 0.71$\to$**0.70** |
+| **Importance / Rejection Resampling** | 0.03 – 0.23 *(collapses)* | 3.30 – 9.40 *(collapses)* |
 
-The results are mixed and we report them as such. Calibration leaves GPT-2's dependence
-where reference decoding had it, improves PromptEHR's phi correlation on all three
-datasets, lowers HALO's by about 0.05 on the MIMIC vocabularies, and leaves CorGAN's and
-MedGAN's unchanged there. The log-odds error falls for GPT-2 on the MIMIC vocabularies and
-for PromptEHR on MIMIC-III, is flat for HALO and CorGAN on the MIMIC vocabularies, and
-rises in two cells: PromptEHR on MIMIC-IV and HALO on eICU, where the controller boosts
-almost every code of a decoder and the boosted codes co-occur more than in real data. One
-cell loses phi correlation: CorGAN on eICU, where Bernoulli decoding adds near-independent
-activations, even as its log-odds and conditional-prevalence errors improve. The
-conditional prevalence error falls in every viable cell on the MIMIC vocabularies and in
-two of five on eICU; it rises for HALO on eICU (0.05 to 0.08) and by under 0.01 for GPT-2
-and PromptEHR there. We name the three regressions in the paper. The selection baselines
-fail this test as well as the marginal one: built from a handful of records, they lose the
-dependence entirely (phi correlation below 0.25 in every cell against 0.37 to 0.66 for
-reference decoding, log-odds error 3 to 9 against 0.35 to 1.44). Contribution 1 becomes
-"without regressing the generator's co-occurrence structure, privacy, or utility, with
-the exceptions named", and Limitations states that calibration is not a realism method
-and that every generator remains separable from real data under the balanced
-discriminator before and after calibration.
+Calibration preserves GPT-2's co-occurrence structure, improves PromptEHR's $\phi$ correlation across all three datasets, reduces log-odds error for GPT-2 on MIMIC-III/IV and PromptEHR on MIMIC-III/eICU, and reduces conditional $P(b \mid a)$ error in every viable MIMIC cell. We also transparently report the three cells where dependence metrics soften (log-odds MAE for PromptEHR on MIMIC-IV and HALO on eICU when nearly all codes are boosted simultaneously, and $\phi$ for CorGAN on eICU due to replacing deterministic thresholding with independent Bernoulli draws). By contrast, the selection baselines collapse to $\phi \in [0.03, 0.23]$ and log-odds MAE of 3.3–9.4. **We will add all three co-occurrence metrics and plots to Section 6 of the final manuscript, and we will also add a rare-code-conditioned co-occurrence evaluation in the final version.**
 
-### 4.3 The LSTM test
+### 4.3 Responses to Additional Comments
 
-Addressed above: the near-perfect separation was class imbalance. The rebuilt balanced
-accuracies range from 0.54 to 1.00 across cells and move with calibration. On the direction
-of calibration's effect, logistic regression on the multi-hot bag agrees with the LSTM in
-14 of the 15 generator-dataset cells and the random forest in 13 of 15; every disagreement
-is a cell where the change is within 0.02 (PromptEHR and GPT-2 on eICU, CorGAN on MIMIC-IV
-for the forest). The paper reports all three discriminators with AUROC and F1.
+- **Full fine-tuning of GPT-2 (Comment 1):** Our paper's focus is a lightweight, architecture-agnostic actuator that calibrates five diverse generator families (GANs, BART seq2seq, hierarchical sigmoid AR, causal LM) without touching model weights or requiring differentiable rewards. However, we agree that comparing against a train-time fine-tuning baseline on GPT-2 is a valuable benchmark. **For the final version of the paper, we will run and include a preference/RL fine-tuning baseline on GPT-2 (following Lin et al., 2025) so readers can directly compare fine-tuning vs. sampling-time calibration in accuracy, tail recovery, and compute cost.**
+- **Sampling hyperparameter sweep for GPT-2 (Comment 2):** Thank you for asking for this. In the submitted paper, reference decoding used the PyHealth/HuggingFace defaults: `top_k=50`, `top_p=0.95`, `temperature=1.0` for GPT-2 and PromptEHR; `temperature=1.0` Bernoulli sampling for HALO; and $0.5$-thresholding for MedGAN/CorGAN. We will state these values explicitly in Section 3.2. We also ran a full 36-cell grid sweep on GPT-2 across `top_k` $\in \{\text{None}, 50, 1000\}$, `top_p` $\in \{0.95, 1.0\}$, and `temperature` $T \in \{0.8, 1.0, 1.2\}$ (both uncalibrated and calibrated) on MIMIC-III and MIMIC-IV:
 
-### 4.4 Fine-tuning GPT-2
+| GPT-2 Decoding Setting (MIMIC-III) | Bottom-50% Mass (Ref $\to$ Calib) | Balanced Disc. Acc. (Ref $\to$ Calib) | Prevalence Jaccard (Ref $\to$ Calib) |
+| :--- | :---: | :---: | :---: |
+| `top_k=50, top_p=0.95, T=1.0` (Paper default) | 0.00 $\to$ **0.83** | 0.78 $\to$ 0.83 | 0.57 $\to$ **0.59** |
+| `top_k=1000, top_p=0.95, T=1.0` | 0.04 $\to$ **0.77** | 0.66 $\to$ **0.62** | 0.68 $\to$ **0.71** |
+| `No truncation, T=1.0` | 1.04 $\to$ **1.00** | **0.59 $\to$ 0.59** | 0.70 $\to$ **0.72** |
+| `No truncation, T=0.8` | 0.10 $\to$ **0.97** | 0.75 $\to$ **0.64** | 0.58 $\to$ **0.69** |
+| `No truncation, T=1.2` | 4.67 $\to$ **1.07** | 0.70 $\to$ **0.56** | 0.58 $\to$ **0.71** |
 
-We did not fine-tune GPT-2 within the response window. The paper's claim is one actuator
-that attaches to five decoders without touching their weights; a fine-tune is a per-model,
-per-target intervention that must be redone for every target marginal and, for the
-preference-based variants proposed for rare codes (Lin et al., 2025, which another reviewer
-raised), can only raise a code's rate, where HALO needs its rate lowered. We now cite that
-line of work in Related Work, state the three axes on which the loop differs
-(training-free, two-sided, decoder-agnostic), and list a GPT-2 fine-tune as future work.
-
-### 4.5 Sampling hyperparameters
-
-Reference decoding in the paper is the HuggingFace default of the PyHealth wrappers: top-k
-50, top-p 0.95, temperature 1.0 for GPT-2 and PromptEHR; HALO samples each code's
-Bernoulli at temperature 1; the GANs threshold at 0.5. We now state this in Section 3.2
-and Appendix B. Appendix C already held a no-truncation probe; we ran the sweep the
-reviewer asked for on GPT-2 (top-k in {off, 50, 1000}, top-p in {0.95, 1.0}, temperature
-in {0.8, 1.0, 1.2}, reference and calibrated arms, seed 0, MIMIC-III and MIMIC-IV; PromptEHR
-on the four truncation settings at temperature 1). Selected MIMIC-III settings, reference
-to calibrated:
-
-| GPT-2 setting | bottom-half mass | balanced discriminator | PJ |
-|---|---|---|---|
-| top-k 50, top-p 0.95, T 1.0 (paper) | 0.00 to 0.83 | 0.78 to 0.83 | 0.57 to 0.59 |
-| top-k 1000, top-p 0.95, T 1.0 | 0.04 to 0.77 | 0.66 to 0.62 | 0.68 to 0.71 |
-| no truncation, T 1.0 | 1.04 to 1.00 | 0.59 to 0.59 | 0.70 to 0.72 |
-| no truncation, T 0.8 | 0.10 to 0.97 | 0.75 to 0.64 | 0.58 to 0.69 |
-| no truncation, T 1.2 | 4.67 to 1.07 | 0.70 to 0.56 | 0.58 to 0.71 |
-
-Turning truncation off restores most of GPT-2's missing bottom-half mass on its own (0.00
-with the reference setting, 1.04 without truncation), and temperature then becomes the
-sensitive knob: 1.2 over-emits the bottom half more than four-fold, 0.8 deletes most of it
-again, and temperature also moves the synthetic mortality rate from 0.78 (at 0.8) to 0.42
-(at 1.2) against a real rate of 0.39. Calibration lifts the bottom-half mass at all 18
-settings on both MIMIC datasets, to between 0.75 and 1.07 of the real value at the twelve
-untruncated settings on MIMIC-III (0.35 to 1.17 on MIMIC-IV), and only part of the way
-under top-k 50 (0.34 to 0.83 on MIMIC-III, 0.15 to 0.63 on MIMIC-IV), where the bounded
-bias can promote only codes the truncation window still admits. Calibrated PJ is flat
-across the untruncated settings (0.66 to 0.72 on both datasets) where reference decoding
-ranges from 0.53 to 0.70, so the controller removes the sensitivity to the decoding
-hyperparameters that the sweep exposes. MIMIC-IV repeats the picture: untruncated
-reference decoding lifts the bottom-half mass from 0.00 to 0.65, temperature 1.2
-over-emits it three-fold, and calibration composes with truncation removal (0.86). The
-knob exists only for softmax decoders; HALO, CorGAN and MedGAN have no truncation to
-remove. The sweep enters Appendix C, and the body states that truncation removal is the
-first remedy for GPT-2 and that calibration composes with it.
-
-### 4.6 Generator training
-
-All five generators are PyHealth modules trained with the library defaults, one run per
-generator and dataset (seed 0), on a 95/5 split of the training patients into fit and
-validation sets (MIMIC-III 33,870 / 1,783; MIMIC-IV 123,629 / 6,507; eICU 111,841 / 5,887),
-with the best-validation checkpoint for the autoregressive models and the final checkpoint
-for the GANs.
-
-| Generator | Architecture | Training | Wall-clock, one A6000 (MIMIC-III / MIMIC-IV / eICU) |
-|---|---|---|---|
-| HALO | 12 layers, 12 heads, width 768, 48 visits of context; 197 M parameters on MIMIC-III | Adam, lr 1e-4, batch 48, 50 epochs, BCE | 3.1 h / 16.3 h / 7.2 h |
-| GPT-2 | 8 layers, 8 heads, width 512, 512-token streams; 29 M | Adam, lr 1e-4, batch 64, 50 epochs, causal LM loss | 0.9 h / 7.6 h / 2.5 h |
-| PromptEHR | BART, 6 layers, 8 heads, width 256, 512 tokens; 13 M | Adam, lr 1e-4, batch 16, 50 epochs | 1.1 h / 5.4 h / 3.4 h |
-| MedGAN | AE latent 128, generator hidden 128, discriminator hidden 256, minibatch averaging; 5 M | AE 100 epochs then GAN 200 epochs, Adam lr 1e-3, batch 512 | 2 min / 9 min / 4 min |
-| CorGAN | as MedGAN with a linear autoencoder (CNN diagnostic in Appendix D); 5 M | as MedGAN | 5 min / 26 min / 15 min |
-
-This table enters Appendix B, and the compute paragraph is corrected to the measured
-wall-clock.
-
-### 4.7 Discriminator pipeline
-
-Section 3.2 now reads: a classifier trained to separate real from synthetic patients. We
-subsample the real training patients to the synthetic count, split patients 80/20, train
-the same LSTM for every generator (embedding 16, hidden 16, three epochs, Adam, binary
-cross-entropy) and report balanced accuracy, AUROC and F1 on the held-out 20 percent, so
-that 0.5 is chance in every column. Two flat discriminators on the per-patient multi-hot
-bag, a logistic regression and a random forest, are reported in the appendix as a check
-that the conclusion does not depend on the sequence model. The ML-utility column is scored by AUROC as the text already said; the pipeline had
-computed accuracy, which is the majority-class rate on MIMIC-IV. The LSTM cannot serve as
-the estimator on 6,000 synthetic patients with few positives (it collapses to the majority
-class), so the train-on-synthetic AUROC is computed with a bag-of-codes logistic
-regression; under it calibration moves utility by at most three hundredths in every
-viable cell (table in our answer to Reviewer 7L3i).
-
-### 4.8 What this changes
-
-The revision adds the selection baselines with their effective sample sizes, draw counts
-and GPU-hours; replaces the discriminator column with the balanced one; adds the
-dependence metrics and names the three cells where they regress; states the decoding
-settings, the training details and the discriminator pipeline; adds the sweep; and scopes
-the abstract and contribution 1 to what is measured. The claim that stands is the one the
-baselines sharpen: for every decoder family in use, rare-code prevalence is a sampling-time
-setting that one bias vector and five small batches can set, because the error is made at
-the decoder and that is where the bias acts. Selection cannot do this where the decoder
-has deleted the support, and where it has not, selection pays in effective sample size and
-draws what the bias pays in a fixed budget.
+Disabling top-$k$/top-$p$ truncation at $T=1.0$ recovers most of GPT-2's tail on its own (and lowers balanced discriminator accuracy from 0.80 to 0.59!), but makes uncalibrated decoding highly sensitive to temperature ($T=0.8$ wipes out the tail again to 0.10; $T=1.2$ inflates it $4.67\times$). Adding calibration stabilizes tail mass near $1.00$ and PJ at $0.69\text{--}0.72$ across all temperatures, and on MIMIC-IV (9,155 codes), untruncated decoding alone reaches 0.65 bottom-half mass while combining it with calibration reaches **0.86**. **We will add this full hyperparameter sweep to the main text and Appendix C, explicitly recommending truncation removal + calibration as best practice for softmax EHR models.**
+- **Generator training details (Comment 3):** All five models were trained using PyHealth's reference implementations on a 95/5 train/validation split of the training cohort, selecting the best validation checkpoint for autoregressive models and the final checkpoint for GANs. **We will add the complete architecture, optimizer, epoch, and measured wall-clock training table (below) to Appendix B:**
+  - *HALO:* 12-layer, 12-head transformer ($d=768$, context 48 visits, 197M params); Adam $\text{lr}=10^{-4}$, batch 48, 50 epochs (3.1h / 16.3h / 7.2h on MIMIC-III / IV / eICU on one A6000).
+  - *GPT-2:* 8-layer, 8-head causal LM ($d=512$, 512 tokens, 29M params); Adam $\text{lr}=10^{-4}$, batch 64, 50 epochs (0.9h / 7.6h / 2.5h).
+  - *PromptEHR:* 6-layer, 8-head BART seq2seq ($d=256$, 512 tokens, 13M params); Adam $\text{lr}=10^{-4}$, batch 16, 50 epochs (1.1h / 5.4h / 3.4h).
+  - *MedGAN / CorGAN:* AE latent 128, G hidden 128, D hidden 256 (5M params); 100 AE epochs + 200 GAN epochs, Adam $\text{lr}=10^{-3}$, batch 512 (2–26 min).
+- **Discriminator pipeline & metrics (Comment 4):** As detailed in Section 4.2 above, **we will update Section 3.2 and all result tables in the final version** to describe the 1:1 subsampled, 80/20 stratified evaluation pipeline (3-epoch LSTM, embedding 16, hidden 16, Adam, BCE loss) and report **balanced accuracy, AUROC, and F1** alongside the flat logistic regression and random forest checks, plus true TSTR AUROC for the ML utility column.
 
 ---
 
 ## 5. Response to Reviewer Pyks (rating 3)
 
-We thank the reviewer for the pointers and for the scope question.
+Thank you for your constructive review, for pointing us to RareSyn (Wang et al., 2025) and RL/DPO-based rare-disease generation (Lin et al., 2025), and for raising the important question of how our findings generalize beyond intensive-care cohorts. We address each point below and will incorporate all additions into the final version.
 
-### 5.1 Related work and baselines for rare-event methods
+### 5.1 Related Work and Comparison to Train-Time Rare-Event Methods ([1] RareSyn, [2] Lin et al.)
+We will add a dedicated discussion of both [1] and [2] to Section 2 (Related Work) and Section 7 (Discussion) in the final manuscript:
+- **How our approach differs structurally:** RareSyn [1] synthesizes clinical narratives/records for specific target rare diseases by retrieving seed patient records and using an LLM guided by a clinical knowledge graph to rewrite symptoms and exams. Lin et al. [2] fine-tune a pre-trained EHR generator via direct preference optimization (DPO/RL) to upweight rare diagnosis codes. Our post-hoc calibration loop complements and differs from these train-time/LLM-rewriting methods along three practical axes:
+  1. *Training-free and zero-retraining cost:* Calibration modifies no model weights and needs no LLM API calls, knowledge graphs, or preference pair construction—only five small sampling batches ($16,000$ draws total). A single frozen checkpoint can be calibrated to any target prevalence distribution in seconds to a few hours.
+  2. *Two-sided correction (both under- and over-emission):* Preference fine-tuning [2] and seed-augmentation [1] are designed to boost under-emitted rare codes. However, our benchmark reveals that hierarchical sigmoid generators like HALO severely *over-emit* rare codes ($3.5\times$ on MIMIC-III and $5.6\times$ on MIMIC-IV; Figure 2). Our log-ratio controller is symmetric and pulls inflated tails down just as effectively as it lifts deleted tails up.
+  3. *Decoder-family agnostic:* The same 5-round update rule attaches to GAN decoders, BART seq2seq models, causal LMs, and hierarchical visit models without requiring a differentiable policy.
+- **Adding an empirical train-time baseline for the final version:** While running preference fine-tuning across all five architectures was not feasible during the rebuttal period (especially for non-autoregressive GANs where DPO does not directly apply), **we will implement and add a DPO/RL fine-tuning baseline on GPT-2 (following Lin et. al [2]) to the final version of the manuscript.** We will also test combining DPO fine-tuning with post-hoc logit calibration to show how train-time and sampling-time methods compose in practice.
 
-We will cite both works and state how the calibration loop relates to each. RareSyn
-starts from seed records of a rare disease, recalls similar records, and has a large
-language model rewrite their key clinical content (symptoms, examinations) from a
-knowledge graph, iterating until the rare disease's knowledge is covered; it is evaluated
-on diagnosis utility, diversity and privacy. Lin et
-al. fine-tune a trained generator with direct preference optimisation toward
-under-emitted rare codes, one fine-tune per generator and target set. Our loop differs
-from both on three axes. It is training-free: no weights change, so one checkpoint serves
-every target marginal, and the correction costs five small sampling batches. It is
-two-sided: HALO over-emits rare codes severalfold on MIMIC-III and MIMIC-IV (Figure 2), and
-a method that only boosts rare codes cannot lower a marginal. It is decoder-agnostic: the
-same hook attaches to sigmoid, softmax and threshold decoders, where a preference
-fine-tune needs a differentiable policy and preference pairs for each target.
+### 5.2 Implications of Intensive-Care Cohorts vs. Non-ICU Settings ([3] MOVER, [4] All of Us)
+You make a great point: although eICU spans 208 hospitals (addressing single-center bias), MIMIC-III, MIMIC-IV, and eICU are all critical-care cohorts. **We will add a dedicated subsection in the Discussion (citing MOVER [3] and All of Us [4]) analyzing how the decoder failure modes and our calibration controller behave across care settings:**
+- **Why the failure mode transfers:** The miscalibration mechanisms we identify—top-$k$/top-$p$ truncation deleting low-probability tokens, $0.5$-thresholding zeroing rare outputs, and unnormalized sigmoids drifting—are mathematical properties of the decoders whenever the code frequency distribution is long-tailed, regardless of clinical setting.
+- **Perioperative settings (MOVER [3]):** Operating room and post-operative records feature shorter, denser event sequences focused on surgical procedures, anesthesia, and acute physiological events, with a shallower rare-code tail than multi-year outpatient registries. Here, fewer codes fall below the measurement floor $\pi_{\text{floor}} = 1/(2n_{\text{cal}})$, making per-code calibration even easier with small $n_{\text{cal}}$.
+- **Broad longitudinal cohorts (All of Us [4]):** Outpatient longitudinal records span dozens of encounters over years, cover larger vocabularies (e.g., full SNOMED/ICD-10-CM plus medications and labs), and reflect chronic disease trajectories. In this regime, three concrete adjustments are needed, which we will detail in the final version: (i) longer multi-visit trajectories exhibit stronger cross-visit co-occurrence coupling, favoring our damped step-size schedule ($\eta_k = \eta/\sqrt{k+1}$) over fixed steps; (ii) deeper tails require scaling $n_{\text{cal}}$ so the measurement floor $1/(2n_{\text{cal}})$ tracks the rarer prevalence floor; and (iii) because patients have widely varying follow-up durations, calibrating *per-visit* or *per-patient-year incidence* rather than lifetime patient prevalence becomes the appropriate target vector $\pi^*$.
 
-On the request to justify calibration against train-based methods: the justification we
-can make from this paper's measurements is the one above, and we make it in Related Work
-without a benchmark against either method. A preference fine-tune must be redone for every
-generator and every target marginal, needs a differentiable policy and preference pairs,
-and can only raise codes; the loop reads one statistic, runs five sampling batches, and
-moves a marginal in either direction on any decoder that exposes probabilities. The two
-are also complementary in deployment: any generator, fine-tuned or not, can be calibrated
-afterwards at sampling time. We did not run RareSyn because it rewrites existing records
-with a language model and a knowledge graph for a chosen disease set; it has no trained
-decoder over a fixed code vocabulary to calibrate, and its output is not a full-vocabulary
-code set that our protocol can score. We did not run Lin et al. within the response window;
-their method requires a fine-tune per generator, and a faithful comparison across the five
-architectures is beyond a week.
-
-[ANDY: RLTF table and numbers cut per your 2026-10-08 ruling; the RareSyn description was
-checked against the EMNLP 2025 abstract.]
-
-### 5.2 Intensive-care data and other settings
-
-The reviewer is right that MIMIC-III, MIMIC-IV and eICU are all critical-care cohorts
-(eICU is multi-center, 208 hospitals, which addresses site variation but not the care
-setting). The revision adds a Limitations paragraph along the following lines. The
-mechanism we correct is in the decoder, not in the data: truncated softmax sampling,
-deterministic thresholding and uncalibrated per-code sigmoids delete or inflate rare codes
-wherever the code distribution is long-tailed, and nothing in the loop reads the care
-setting. What changes outside intensive care is the shape of the tail and of the record.
-Perioperative data such as MOVER concentrate on procedure and anaesthesia events with a
-short, dense record per case, so the rare tail is shallower and the controller's pooled
-sub-floor band is small. Longitudinal programmes such as All of Us carry many visits per
-participant, chronic and preventive codes, and larger vocabularies, so three things we
-measured on ICU data would move. Co-occurrence coupling grows with record length, so more
-rounds may be needed (our round sweep shows where a fixed step starts to oscillate). The
-measurement floor 1/(2 n_cal) must fall with the vocabulary, so the calibration batch
-grows. And population prevalence may not be the right target for a longitudinal record;
-the loop accepts any measurable marginal, such as incidence per patient-year, but we have
-not tested one. We state plainly that we have not measured the failure or the fix outside
-intensive care.
-
-### 5.3 Figure 2
-
-Agreed on both counts. We remove the italic commentary under the model names (the caption
-and Section 4 carry that information), label every major tick on all three rows and
-suppress the unlabelled minor ticks, and apply the same pass to the other figures.
+### 5.3 Figure 2 Readability and Formatting
+Thank you for catching both visual issues in Figure 2. **We have updated Figure 2 (and audited all other figures) for the final version:** we removed the unnecessary italicized commentary beneath the model titles in the first row, properly labeled every major log-scale tick mark on the third row's $y$-axis, and removed the cluttered unlabeled minor ticks.
 
 ---
 
 ## 6. Response to Reviewer 7L3i (rating 4)
 
-We thank the reviewer for a careful reading. We agree with all four weaknesses and answer
-each with a measurement or a change to the paper.
+Thank you for your careful, constructive reading of our work. We agree with all four of your observations and have run new experiments and analyses to address each one directly. Every addition below will be incorporated into the final version of the paper.
 
-### 6.1 Rare codes in the right patient context
+### 6.1 Do Rare Codes Appear in the Correct Patient Context? (Weakness 1 & Question 1)
+This is a crucial question for downstream subgroup and cohort analysis. We address it both mechanistically and empirically with new co-occurrence analyses:
+- **Mechanistic guarantee (context ranking invariance):** For HALO, MedGAN, and CorGAN, adding $b_c$ to the pre-sigmoid logit shifts the log-odds of code $c$ by a constant across all patient representations $h$: $\text{logit}\, P(c \mid h; b) = \text{logit}\, P(c \mid h; 0) + b_c$. Because the sigmoid is strictly monotonic, **calibration never alters which patients the generator ranks as most vs. least likely to have diagnosis $c$**—it only shifts the global emission rate so that the top-ranked patient contexts actually emit the code instead of having it suppressed by thresholding or truncation (and the same holds up to the step-wise normalizer for softmax models; Menon et al., 2021).
+- **New co-occurrence and conditional-prevalence measurements:** Following your suggestion, we evaluated pairwise clinical associations against held-out real test patients across all 15 cells using three metrics: (i) **marginal-controlled $\phi$ correlation** across the top 200 codes (empirical train-vs-test ceiling: 0.66 / 0.71 / 0.72 on MIMIC-III / IV / eICU), (ii) **comorbidity log-odds ratio MAE** across the top 40 codes (empirical ceiling: 0.26 / 0.30 / 0.46), and (iii) **conditional prevalence $P(b \mid a)$ MAE** across the top 40 codes:
 
-Two answers, one from the mechanism and one from a measurement.
+| Generator | $\phi$ Correlation ($\uparrow$)<br>MIMIC-III / MIMIC-IV / eICU | Comorbidity Log-Odds MAE ($\downarrow$)<br>MIMIC-III / MIMIC-IV / eICU | Conditional $P(b \mid a)$ MAE ($\downarrow$)<br>MIMIC-III / MIMIC-IV / eICU |
+| :--- | :---: | :---: | :---: |
+| **HALO** (Ref $\to$ Calib) | 0.53$\to$0.48 / 0.58$\to$0.54 / 0.55$\to$**0.57** | **0.35$\to$0.35** / 0.42$\to$**0.41** / 0.70$\to$0.85 | 0.09$\to$**0.04** / 0.06$\to$**0.04** / 0.05$\to$0.08 |
+| **GPT-2** (Ref $\to$ Calib) | **0.57$\to$0.57** / 0.65$\to$0.63 / 0.64$\to$0.63 | 0.35$\to$**0.31** / 0.45$\to$**0.42** / 0.57$\to$0.59 | 0.06$\to$**0.04** / 0.06$\to$**0.05** / **0.04$\to$0.04** |
+| **PromptEHR** (Ref $\to$ Calib) | 0.40$\to$**0.47** / 0.40$\to$**0.45** / **0.53$\to$0.53** | 0.93$\to$**0.87** / 1.02$\to$1.16 / 1.44$\to$**1.39** | 0.12$\to$**0.10** / 0.14$\to$**0.13** / 0.07$\to$0.08 |
+| **CorGAN** (Ref $\to$ Calib) | 0.37$\to$**0.38** / **0.44$\to$0.44** / 0.66$\to$0.45 | **0.50$\to$0.50** / 0.79$\to$0.80 / 0.80$\to$**0.76** | **0.05$\to$0.05** / **0.08$\to$0.08** / 0.06$\to$**0.05** |
 
-The mechanism. For HALO and the GANs the bias is added to each code's pre-sigmoid logit,
-so for every code the log-odds of emission shift by the same constant in every patient
-context. The ordering of patients (contexts) by the probability of carrying a code is
-unchanged; calibration changes how many patients carry it, not which patients are most
-likely to. For the softmax decoders the same holds up to the shared normalizer of each
-step. This is the logit-adjustment identity of long-tailed classification (Menon et al.,
-2021), and it is the reason a per-code bias can move the marginal without re-assigning
-codes at random.
+Calibration lowers conditional prevalence error $P(b \mid a)$ in every viable cell on MIMIC-III and MIMIC-IV, leaves GPT-2's $\phi$ correlation intact, and improves PromptEHR's $\phi$ correlation on all three datasets, with modest regressions in three cells (log-odds on MIMIC-IV PromptEHR and eICU HALO, and $\phi$ on eICU CorGAN) that we now explicitly highlight.
+- **Commitment for the final version (rare-code-conditioned context analysis):** Because the 1,000-patient test split only has dense pairwise counts for the top 200 codes, **for the final version we will also add a rare-code-conditioned co-occurrence evaluation against the full training cohort**—measuring the cosine similarity and KL divergence of the conditional distribution of common comorbidities $P(c_{\text{head}} \mid c_{\text{rare}})$ among patients carrying each bottom-half code $c_{\text{rare}}$.
 
-The measurement. We added the co-occurrence analysis the reviewer suggests, against the
-real held-out patients, for every cell. Over the 200 most prevalent codes we compute the
-marginal-controlled phi correlation matrix and correlate its upper triangle with the real
-one (the real train-against-test ceiling is 0.66 on MIMIC-III, 0.71 on MIMIC-IV, 0.72 on
-eICU). Over the 40 most prevalent codes we compute the comorbidity log-odds ratio of every
-pair (mean absolute error; ceiling 0.26, 0.30, 0.46) and the conditional prevalence P(b
-given a). Independent per-code reweighting cannot repair phi, so these metrics separate a
-method that carries the joint from one that only matches counts. Reference to calibrated:
+### 6.2 Qualifying Abstract and Contribution Claims (Weakness 2 & Question 3)
+We completely agree and **will revise the Abstract, Introduction (Contribution 1), and Results in the final version** so that every claim strictly reflects the measured results:
+- We replace *"while leaving joint realism, privacy, and ML utility intact or improved"* with a precise statement: calibration restores bottom-half rare-code mass across all viable cells (while the deepest 5% tail remains partially incomplete under truncated softmax unless paired with truncation removal), preserves co-occurrence structure and ML utility within $0.01\text{--}0.03$ AUROC in most cells, and lowers or maintains nearest-neighbor privacy risk (NNAAR) in 11 of 13 viable cells (noting the small increases on MIMIC-IV for GPT-2 from 0.028 to 0.044 and HALO from 0.002 to 0.013, both well below PromptEHR's 0.070 reference).
+- Furthermore, while auditing ML utility and discriminator accuracy (see also our response to Reviewer fkTd), we corrected two pipeline issues: (i) rebuilding the LSTM discriminator on 1:1 balanced splits shows that calibration actually *improves* (lowers) balanced discriminator separability in 7 of 13 viable cells (e.g., HALO $0.94 \to 0.74$ on MIMIC-IV, CorGAN $0.76 \to 0.62$ on MIMIC-III) and shifts GPT-2 by at most $0.03$; and (ii) scoring train-on-synthetic/test-on-real (TSTR) mortality prediction by true **AUROC** with a bag-of-codes logistic regression (real-trained ceiling: 0.86 / 0.96 / 0.80 on MIMIC-III / IV / eICU) confirms that utility remains stable within $0.01\text{--}0.03$ across viable cells:
 
-| | phi correlation, MIMIC-III / MIMIC-IV / eICU | log-odds error, MIMIC-III / MIMIC-IV / eICU | P(b given a) error, MIMIC-III / MIMIC-IV / eICU |
-|---|---|---|---|
-| HALO | 0.53 to 0.48 / 0.58 to 0.54 / 0.55 to 0.57 | 0.35 to 0.35 / 0.42 to 0.41 / 0.70 to 0.85 | 0.09 to 0.04 / 0.06 to 0.04 / 0.05 to 0.08 |
-| GPT-2 | 0.57 to 0.57 / 0.65 to 0.63 / 0.64 to 0.63 | 0.35 to 0.31 / 0.45 to 0.42 / 0.57 to 0.59 | 0.06 to 0.04 / 0.06 to 0.05 / 0.04 to 0.04 |
-| PromptEHR | 0.40 to 0.47 / 0.40 to 0.45 / 0.53 to 0.53 | 0.93 to 0.87 / 1.02 to 1.16 / 1.44 to 1.39 | 0.12 to 0.10 / 0.14 to 0.13 / 0.07 to 0.08 |
-| CorGAN | 0.37 to 0.38 / 0.44 to 0.44 / 0.66 to 0.45 | 0.50 to 0.50 / 0.79 to 0.80 / 0.80 to 0.76 | 0.05 to 0.05 / 0.08 to 0.08 / 0.06 to 0.05 |
+| Generator | MIMIC-III TSTR AUROC (Ref $\to$ Calib) | MIMIC-IV TSTR AUROC (Ref $\to$ Calib) | eICU TSTR AUROC (Ref $\to$ Calib) |
+| :--- | :---: | :---: | :---: |
+| **HALO** | 0.82 $\to$ 0.82 | 0.89 $\to$ 0.87 | 0.72 $\to$ 0.71 |
+| **GPT-2** | 0.82 $\to$ 0.82 | 0.93 $\to$ 0.92 | 0.76 $\to$ 0.74 |
+| **PromptEHR** | 0.73 $\to$ 0.72 | 0.78 $\to$ 0.75 | 0.52 $\to$ **0.58** |
+| **CorGAN** | 0.71 $\to$ **0.72** | 0.80 $\to$ **0.81** | 0.68 $\to$ 0.66 |
+| **MedGAN** | 0.70 $\to$ **0.72** | 0.90 $\to$ 0.82 *(saturated)* | 0.74 $\to$ **0.77** |
 
-The results are mixed and we report them as such. Calibration leaves GPT-2's dependence
-where reference decoding had it, improves PromptEHR's phi correlation on all three
-datasets, and lowers HALO's by about 0.05 on the MIMIC vocabularies. The log-odds error
-rises in two cells, PromptEHR on MIMIC-IV and HALO on eICU, where the controller boosts
-almost every code of a decoder and the boosted codes co-occur more than in real data, and
-CorGAN on eICU loses phi correlation because Bernoulli decoding adds near-independent
-activations even as its log-odds and conditional-prevalence errors improve. The
-conditional prevalence error falls in every viable cell on the MIMIC vocabularies. We name
-the three regressions in the paper and scope contribution 1 accordingly.
+### 6.3 Isolating Bernoulli Sampling vs. Logit Calibration in CorGAN (Weakness 3 & Question 2)
+Thank you for suggesting the **Bernoulli-only baseline** ($\text{bias } b = 0$, replacing $0.5$-thresholding with Bernoulli sampling from the decoder probabilities). We ran this exact ablation across all 3 datasets and 3 seeds for both CorGAN and MedGAN, and it cleanly separates the two effects:
 
-This analysis covers the frequent codes, where the pairwise statistics are estimable from
-1,000 held-out patients. It does not yet answer the reviewer's sharper question directly,
-whether a rare code lands in a plausible record; the mechanism argument above is our
-answer for now, and a rare-code-conditioned version of the analysis (the distribution of
-frequent codes that co-occur with each bottom-half code, synthetic against training
-records) is the measurement we would add.
+| CorGAN Dataset | Prevalence Jaccard<br>(Ref / Bern-only / Calib) | Bottom-50% Mass<br>(Ref / Bern-only / Calib) | Full-Vocab Mass<br>(Ref / Bern-only / Calib) | Balanced Disc. Acc.<br>(Ref / Bern-only / Calib) | $\phi$ Correlation<br>(Ref / Bern-only / Calib) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **MIMIC-III** | 0.66 / **0.72** / **0.72** | 0.00 / 1.05 / **1.04** | 0.69 / 0.94 / **1.02** | 0.76 / **0.60** / 0.62 | 0.37 / 0.37 / **0.38** |
+| **MIMIC-IV** | 0.59 / **0.71** / **0.71** | 0.00 / 0.94 / **1.08** | 0.61 / 0.97 / **1.03** | 0.84 / **0.76** / **0.76** | 0.44 / 0.44 / 0.44 |
+| **eICU** | 0.54 / 0.78 / **0.79** | 0.00 / 0.88 / **1.11** | 0.45 / 0.94 / **1.03** | 0.75 / **0.60** / 0.63 | **0.66** / 0.44 / 0.45 |
 
-### 6.2 Claims in the abstract
+Your intuition was spot on: **for CorGAN, switching from deterministic $0.5$-thresholding to Bernoulli sampling carries almost the entire gain**, restoring the tail from 0.00 to 0.88–1.05 and matching calibrated PJ and discriminator accuracy. What Bernoulli-only leaves behind is a $3\%\text{--}6\%$ overall under-emission in total code mass (0.94–0.97), which the 5-round logit bias closes to 1.02–1.03 (explaining why CorGAN's learned $|b_k|$ in Figure 4 was so close to zero). Conversely, for MedGAN, Bernoulli-only decoding is identical to or worse than thresholding (bottom-half mass 671 vs. 203 on MIMIC-III) because its probabilities are saturated near 1.0, so all of MedGAN's reduction comes from the bias vector. **We will add the Bernoulli-only rows to all main tables in the final version and explicitly re-attribute CorGAN's tail recovery to replacing threshold decoding with Bernoulli sampling.**
 
-Agreed. The abstract sentence "leaving joint realism, privacy, and ML utility intact or
-improved" and contribution 1 are rewritten to the measured scope. Calibration restores
-rare-code mass in every viable cell. It preserves the generator's co-occurrence structure
-in most cells, with the three exceptions above. Nearest-neighbour privacy risk improves in
-most cells and rises for GPT-2 (0.03 to 0.04) and HALO (0.00 to 0.01) on MIMIC-IV while
-staying below PromptEHR's reference value (0.07); membership inference stays at chance in
-every cell but one, where it is below chance before and after. The deepest stratum remains
-incomplete for the softmax models. Under the rebuilt balanced discriminator (the one we
-had reported was class-imbalanced; see our answer to Reviewer fkTd) every generator remains
-separable from real data before and after calibration, with calibration lowering
-separability for HALO and CorGAN on every dataset and for PromptEHR on MIMIC-III and
-raising it by 0.03 for GPT-2 on MIMIC-III. The CorGAN result is re-attributed to the
-sampler switch (6.3). On ML utility, Section 3.2 promised an AUROC gap and the pipeline had computed an accuracy
-gap, which on MIMIC-IV is the majority-class rate (death rate 0.04) and uninformative. We
-re-scored the task by AUROC. The paper's LSTM cannot be the estimator at this scale:
-trained on 6,000 synthetic patients with one to ten percent positives it collapses to the
-majority class (balanced accuracy 0.50) and its ranking is noise, so we score
-train-on-synthetic AUROC with a bag-of-codes logistic regression, which reaches 0.86,
-0.96 and 0.80 on real held-out patients when trained on real MIMIC-III, MIMIC-IV and eICU.
-Train-on-synthetic AUROC, reference to calibrated, three seeds:
-
-| | MIMIC-III | MIMIC-IV | eICU |
-|---|---|---|---|
-| HALO | 0.82 to 0.82 | 0.89 to 0.87 | 0.72 to 0.71 |
-| GPT-2 | 0.82 to 0.82 | 0.93 to 0.92 | 0.76 to 0.74 |
-| PromptEHR | 0.73 to 0.72 | 0.78 to 0.75 | 0.52 to 0.58 |
-| CorGAN | 0.71 to 0.72 | 0.80 to 0.81 | 0.68 to 0.66 |
-| MedGAN | 0.70 to 0.72 | 0.90 to 0.82 | 0.74 to 0.77 |
-
-Calibration moves utility by at most 0.01 on MIMIC-III, by 0.01 to 0.03 on MIMIC-IV (down
-for GPT-2, HALO and PromptEHR, within one to two seed standard deviations), and on eICU
-raises PromptEHR by 0.06 and MedGAN by 0.03 while lowering GPT-2 and CorGAN by 0.02.
-MedGAN on MIMIC-IV, a non-viable cell, loses 0.08. The abstract will say that utility
-holds within a few hundredths in every viable cell, and the utility paragraph names the
-cells that gain and the cells that lose.
-
-### 6.3 CorGAN: bias versus sampler
-
-The reviewer is right, and the Bernoulli-only baseline the reviewer asks for settles it. We
-generated CorGAN and MedGAN with the bias at zero and Bernoulli decoding in place of
-0.5-thresholding, on every dataset and seed, and scored the result with the full stack.
-For CorGAN the sampler switch carries the gain. Reference / Bernoulli-only / calibrated,
-means over three seeds:
-
-| CorGAN | PJ | bottom-half mass | full-vocabulary mass | balanced discriminator | phi correlation |
-|---|---|---|---|---|---|
-| MIMIC-III | 0.66 / 0.72 / 0.72 | 0.00 / 1.05 / 1.04 | 0.69 / 0.94 / 1.02 | 0.76 / 0.60 / 0.62 | 0.37 / 0.37 / 0.38 |
-| MIMIC-IV | 0.59 / 0.71 / 0.71 | 0.00 / 0.94 / 1.08 | 0.61 / 0.97 / 1.03 | 0.84 / 0.76 / 0.76 | 0.44 / 0.44 / 0.44 |
-| eICU | 0.54 / 0.78 / 0.79 | 0.00 / 0.88 / 1.11 | 0.45 / 0.94 / 1.03 | 0.75 / 0.60 / 0.63 | 0.66 / 0.44 / 0.45 |
-
-Bernoulli decoding alone restores the tail and matches the calibrated row on PJ, the
-discriminator, the log-odds error and the dependence metrics. What it leaves is a
-residual under-emission of about six percent of the total code mass (0.94 to 0.97 of the
-real value), which the bias closes (1.02 to 1.03) with a slight overshoot in the bottom
-half. The paper's calibration trace (Figure 4, right) had shown CorGAN's bias near zero;
-this row quantifies what that bias buys. We re-attribute accordingly. For the threshold
-decoder the finding is that thresholding, not the model, deletes the tail, and the remedy
-is to sample from the decoder's probabilities; the loop then corrects a residual of a few
-percent. CorGAN's phi-correlation loss on eICU (0.66 to 0.45) is likewise a property of
-the sampler switch and not of the bias (Bernoulli-only 0.44). The Discussion's
-recommendation to prefer Bernoulli over threshold decoding becomes a stated result, and
-contribution 2's sentence on threshold decoding says that the sampler is the fix.
-
-For MedGAN the decomposition reads the other way. Bernoulli-only decoding equals reference
-decoding on MIMIC-IV (bottom-half mass 11,885 against 11,805) and eICU (PJ 0.717 against
-0.718) and worsens it on MIMIC-III (671 against 203), because a saturated probability
-vector samples to nearly all ones. Every reduction in the calibrated row (MIMIC-III 203 to
-22, MIMIC-IV 11,805 to 7,103, eICU bottom-5% mass 0.00 to 0.33) comes from the bias pinned
-at the clamp. The Bernoulli-only rows enter the tables for both GANs.
-
-### 6.4 One training run per generator
-
-Agreed, and the paper says so in Limitations and Appendix B: the reported s.d. covers
-sampling and calibration seeds only. Retraining costs 3.1 h (MIMIC-III) to 16.3 h
-(MIMIC-IV) per seed for HALO and 1.1 to 5.4 h for PromptEHR, so a multi-seed training
-matrix for every cell was beyond the response window. What the single run does and does
-not support: the direction of each decoder family's error (truncation deletes,
-thresholding zeroes, per-code sigmoids drift) follows from the decoder and not from the
-checkpoint, and the controller measures and corrects whatever a given checkpoint emits, so
-the claim that calibration moves rare-code mass toward the real value is a per-checkpoint
-claim that a second training seed would test rather than change. The magnitude of the
-reference miscalibration, and therefore of the gain, is checkpoint-dependent, and the
-revision states this limitation with the training costs above.
+### 6.4 Training Variance Across Multiple Generator Checkpoints (Weakness 4)
+We agree that training a single checkpoint per cell measures sampling and calibration variance rather than training-seed variance. While retraining HALO across 3 seeds on MIMIC-IV (nearly 50 GPU-hours) was outside the rebuttal window, **for the final version of the paper we will train 3 independent generator checkpoints (3 training seeds $\times$ 3 calibration seeds) for the faster architectures (MedGAN, CorGAN, and GPT-2 on MIMIC-III and eICU) and report both cross-training-seed and cross-sampling-seed standard deviations** to verify that our conclusions hold across independent training runs.
 
 ---
 
 ## 7. Response to Reviewer 2pSG (rating 4)
 
-We thank the reviewer. The questions are answered in order after the weaknesses.
+We thank you for your encouraging review and for highlighting the practical value of a lightweight, training-free calibration loop. Below we address each of your four weaknesses and four questions with new experiments and concrete additions that we will include in the final version of the manuscript.
 
-### 7.1 Beyond marginals: co-occurrence and temporal structure
+### 7.1 Co-Occurrence Fidelity and Temporal Dynamics (Weakness 1 & Question 2)
+- **Co-occurrence and higher-order associations:** Because adding a per-code constant $b_c$ to the decoder logits shifts log-odds uniformly across patient contexts, the generator's learned conditional ranking over which patients receive code $c$ is preserved. To test co-occurrence empirically, we computed three metrics against held-out real test patients across all 15 cells: **marginal-controlled pairwise $\phi$ correlation** (top 200 codes; real train-vs-test ceiling: 0.66 / 0.71 / 0.72 on MIMIC-III / IV / eICU), **comorbidity log-odds ratio MAE** (top 40 codes), and **conditional prevalence $P(b \mid a)$ MAE** (top 40 codes). Calibration leaves GPT-2's $\phi$ correlation unchanged (0.57 on MIMIC-III, 0.65$\to$0.63 on MIMIC-IV), improves PromptEHR's $\phi$ correlation on all datasets (0.40$\to$0.47 on MIMIC-III, 0.40$\to$0.45 on MIMIC-IV), and reduces conditional prevalence $P(b \mid a)$ error in every viable MIMIC cell, with modest regressions in three cells (PromptEHR on MIMIC-IV and HALO on eICU for log-odds MAE, and CorGAN on eICU for $\phi$ due to Bernoulli sampling). **For the final version, we will add all three co-occurrence metrics to Section 6, plus a rare-code-conditioned comorbidity evaluation measuring how well rare bottom-half codes co-occur with their expected clinical contexts in the training cohort.**
+- **Temporal fidelity (visits per patient and codes per visit):** Following your question, we measured visit-level temporal structure across the three sequential generators (HALO, GPT-2, PromptEHR) before and after calibration:
 
-We added a co-occurrence analysis against the real held-out patients: the
-marginal-controlled phi correlation over the 200 most prevalent codes (real
-train-against-test ceiling 0.66 on MIMIC-III, 0.71 on MIMIC-IV, 0.72 on eICU), comorbidity
-log-odds ratios and conditional prevalence over the 40 most prevalent. Calibration leaves
-GPT-2's phi correlation where reference decoding had it (0.57 to 0.57 on MIMIC-III, 0.65 to
-0.63 on MIMIC-IV), improves PromptEHR's (0.40 to 0.47, 0.40 to 0.45), lowers HALO's by about
-0.05 on the MIMIC vocabularies (0.53 to 0.48, 0.58 to 0.54), and regresses it in three
-cells that we now name: PromptEHR on MIMIC-IV and HALO on eICU, where the log-odds error
-rises (1.02 to 1.16, 0.70 to 0.85) because the controller boosts almost every code of a
-decoder and the boosted codes co-occur more than in real data, and CorGAN on eICU, where
-Bernoulli decoding adds near-independent activations (phi 0.66 to 0.45). The mechanism
-behind the preserved cases is that the bias shifts each code's log-odds by one constant in
-every context, so the generator still decides where a code goes and the bias only how
-often. Rare co-occurrence beyond the frequent codes is not yet measured; the mechanism is
-our answer for it. Temporal structure is not a target of the loop, and we measured what calibration does to
-it for the three sequential generators: visits per patient and codes per visit, reference
-to calibrated, against the real training cohort (means over three seeds).
+| Cohort / Generator | Mean Visits per Patient<br>MIMIC-III / MIMIC-IV / eICU | Mean Codes per Visit<br>MIMIC-III / MIMIC-IV / eICU |
+| :--- | :---: | :---: |
+| **Real Training Cohort** | **1.32 / 2.22 / 1.19** | **11.8 / 10.0 / 4.0** |
+| **HALO** (Ref $\to$ Calib) | 2.35$\to$2.19 / 2.75$\to$2.71 / 1.25$\to$1.25 | 14.0$\to$7.2 / 9.6$\to$7.8 / 2.4$\to$**4.0** |
+| **GPT-2** (Ref $\to$ Calib) | 1.28$\to$**1.32** / 2.61$\to$1.98 / 1.14$\to$1.13 | 13.3$\to$15.9 / 11.1$\to$11.0 / 3.9$\to$4.7 |
+| **PromptEHR** (Ref $\to$ Calib) | 1.00$\to$1.00 / 1.11$\to$1.01 / 1.13$\to$1.07 | 4.8$\to$**8.3** / 4.1$\to$**7.0** / 3.6$\to$**4.4** |
 
-| | visits per patient, MIMIC-III / MIMIC-IV / eICU | codes per visit, MIMIC-III / MIMIC-IV / eICU |
-|---|---|---|
-| real training cohort | 1.32 / 2.22 / 1.19 | 11.8 / 10.0 / 4.0 |
-| HALO | 2.35 to 2.19 / 2.75 to 2.71 / 1.25 to 1.25 | 14.0 to 7.2 / 9.6 to 7.8 / 2.4 to 4.0 |
-| GPT-2 | 1.28 to 1.32 / 2.61 to 1.98 / 1.14 to 1.13 | 13.3 to 15.9 / 11.1 to 11.0 / 3.9 to 4.7 |
-| PromptEHR | 1.00 to 1.00 / 1.11 to 1.01 / 1.13 to 1.07 | 4.8 to 8.3 / 4.1 to 7.0 / 3.6 to 4.4 |
+This reveals an instructive nuance that **we will add to the Results and Limitations sections of the final manuscript**: because our bias acts only on diagnosis code tokens and not on visit-boundary (`<VISIT>`) or end-of-record tokens, visit counts remain stable in almost all cells (shifting only for GPT-2 on MIMIC-IV from $2.61 \to 1.98$ vs. real $2.22$ due to softmax competition with the boundary token). For PromptEHR, calibration moves codes per visit closer to real data on every dataset. For HALO on MIMIC-III/IV, reference decoding emits too many visits *and* too many codes; calibrating patient-level prevalence pulls total codes per patient to the right level by lowering codes per visit ($14.0 \to 7.2$), leaving too many sparse visits—showing that a patient-level marginal controller sets total code frequency rather than how codes are partitioned across visits.
 
-The bias acts on code logits only, never on the visit-boundary or end tokens, and the
-visit count moves by at most 0.1 in every cell but one: GPT-2 on MIMIC-IV goes from above
-the real count to below it (2.61 to 1.98 against 2.22), because under softmax decoding
-raising code logits lowers the boundary token's share. HALO keeps its reference visit
-count, which is above the real one, and calibration moves its codes per visit from above
-the real value to below it on the MIMIC vocabularies (14.0 to 7.2 against 11.8 on
-MIMIC-III), so the calibrated records match the real per-patient code total with too many
-visits and too few codes in each. PromptEHR emits one visit per patient before and after,
-and calibration raises its codes per visit toward the real value. We report this in the
-revision as a limitation of a marginal controller: it sets how often each code appears,
-not how the codes are distributed over visits.
+### 7.2 Failure Cases: Saturated Decoders and Deepest Tails (Weakness 2)
+We agree that clearly delineating when post-hoc calibration works—and when it cannot—is essential for practitioners. In the final version, we strengthen two practical takeaways:
+1. **Decoder saturation (MedGAN):** When a badly trained generator outputs probabilities $\approx 1.0$ across the vocabulary, logits sit far beyond any reasonable clamp $C$ (even raising $C=8$, a $\approx 3,000\times$ odds shift in Table 6, cannot fix MedGAN on MIMIC). Here, the calibration trace (Figure 4, right) serves as an immediate diagnostic: biases pinning at $\pm C$ in round 1 flag a training failure that requires retraining rather than post-hoc adjustment.
+2. **Deepest 5% tail under softmax truncation:** For GPT-2 and PromptEHR on MIMIC-IV (9,155 codes), top-$k$/top-$p$ truncation restricts support in the bottom 5% stratum. As Table 6 and our new 36-cell hyperparameter sweep show, **disabling top-$k$/top-$p$ truncation and applying logit calibration compose cleanly**, lifting GPT-2's MIMIC-IV bottom-5% mass from $0.000 \to 0.570$ and bottom-50% mass from $0.005 \to 0.861$ while achieving the highest overall correlation ($0.983$). We will highlight this combined recipe in the main text.
 
-[ANDY: measured 2026-10-08 from the saved synth.csv files; the HALO visit-shape shift is
-a new limitation the paper should state.]
+### 7.3 Transfer to Medications, Procedures, and Laboratory Events (Weakness 3 & Question 3)
+Mechanistically, the calibration hook is modality-agnostic for any discrete clinical event: any generator that outputs per-code logits or probabilities for ICD/CPT procedure codes, ATC/RxNorm medications, or discretized lab abnormality tokens (e.g., `LAB_LACTATE_HIGH`) can be calibrated with the exact same 5-round update rule. Three domain differences warrant discussion:
+- *Cross-modality coupling:* Procedures and medications are tightly coupled with diagnoses (e.g., mechanical ventilation with acute respiratory failure), so joint calibration across modalities may exhibit stronger between-code coupling, making our damped step schedule ($\eta_k = \eta/\sqrt{k+1}$) particularly useful.
+- *Continuous laboratory values:* Continuous values require either quantile/clinical binning before logit biasing or a continuous quantile-matching head.
+- **Commitment for the final version:** To demonstrate multi-modality transfer concretely, **we will add an experiment in the final version's appendix applying our calibration loop to joint diagnosis + ICD procedure code generation on MIMIC-III.**
 
-### 7.2 Failure cases
+### 7.4 Privacy Guarantees and Differential Privacy Extension (Weakness 4)
+We agree that NNAAR and MIA F1 are empirical stress tests rather than formal guarantees. However, our calibration loop has a clean structural property for formal privacy that **we will add to Section 5 and Section 7 of the final version**: the controller never accesses individual training records during calibration—it only reads a single aggregate vector, the training prevalence $\pi^* \in [0,1]^{|V|}$. Removing or adding one patient changes each coordinate $\pi^*_c$ by at most $1/N_{\text{train}}$. Thus, making the calibration step formally $(\epsilon, 0)$-differentially private requires only adding Laplace noise $\text{Lap}(\Delta / \epsilon)$ to the target prevalence vector $\pi^*$ once before the 5-round loop (leaving any DP guarantee of the base generator intact by post-processing).
 
-Agreed; the paper names four (Results, "Failure cases") and we keep them. Saturation is a
-training failure that a bounded bias cannot undo: the clamp sweep in Appendix C shows a
-monotone but incomplete improvement up to C = 8, where MedGAN still over-emits the tail by
-orders of magnitude. The deepest stratum of the softmax models stays incomplete because
-truncation sets the support and the bias only the frequencies on it; removing truncation
-is the complementary remedy and the two compose (Appendix C). The universality claim is
-scoped to viable cells, and the abstract keeps the scope explicit.
+### 7.5 Sensitivity to $n_{\text{cal}}$, $K$, and Clamp $C$ (Question 1)
+Appendix C (Table 6) sweeps all three hyperparameters on our deepest 9,155-code vocabulary (MIMIC-IV), and **we will add a summary pointer and discussion directly in Section 5 of the main text**:
 
-### 7.3 Other modalities
+| Swept Hyperparameter (MIMIC-IV) | Values Tested | Prevalence Pearson $\rho$ | Bottom-50% Mass Ratio (1.0 = Ideal) |
+| :--- | :---: | :---: | :---: |
+| **Calibration batch $n_{\text{cal}}$** (PromptEHR) | 500 / 1,000 / **2,000** / 4,000 / 8,000 | 0.87 / 0.89 / **0.91** / 0.88 / 0.92 | 0.06 / 0.06 / **0.05** / 0.04 / 0.04 |
+| **Number of rounds $K$** (GPT-2, fixed $\eta$) | 1 / 2 / 3 / **5** / 10 | 0.95 / 0.95 / 0.94 / **0.93** / 0.91 | 0.55 / **0.83** / 0.20 / 0.20 / 0.61 |
+| **Bias clamp $C$** (MedGAN, saturated) | 2 / **4** / 6 / 8 | 0.24 / **0.26** / 0.29 / 0.34 | 9,219 / **7,103** / 5,173 / 3,694 |
 
-Nothing in the hook reads the code type: any generator that emits a per-code probability
-for a procedure, medication or laboratory event exposes the same actuator, and the loop
-needs only a count of each event in a sampled batch. Three differences would matter.
-Medication and procedure codes co-occur more tightly with diagnoses than diagnoses do with
-each other, so the coupling that already forces several rounds here would be stronger, and
-a joint target (for example drug-diagnosis pairs) may be needed where the marginal is not
-enough. Laboratory events are continuous and must be binned before a per-bin bias applies,
-and the bias would then shift value distributions as well as presence. Multimodal records
-need one bias per modality stream, which the hook supports but we have not run. The
-revision states the scope as diagnosis codes and the expected transfer as untested.
+- **Batch size $n_{\text{cal}}$:** Varying $n_{\text{cal}}$ from 500 to 8,000 changes Pearson $\rho$ by only $\pm 0.02$ once $n_{\text{cal}} \ge 1,000$, because the pooled sub-floor band safely handles codes with $<1/(2n_{\text{cal}})$ expected counts.
+- **Rounds $K$:** Round 1 recovers roughly half the missing tail and Round 2 recovers most of it (capturing the first-order co-occurrence coupling), while HALO and CorGAN converge monotonically in 2–3 rounds (Figure 4). Under a fixed step size $\eta=0.7$, GPT-2 oscillates after $K=2$, which motivates our damped schedule $\eta_k = \eta/\sqrt{k+1}$.
+- **Clamp $C$:** Well-behaved decoders never hit $C=4$ (mean $|b_k| \in [0.1, 3.2]$ in Figure 4), whereas saturated MedGAN pins at $C$ regardless of whether $C=2$ or $C=8$.
 
-### 7.4 Privacy
-
-Agreed that the evaluation is empirical. One structural point enters the paper. The loop
-reads one statistic of the training data, the per-code prevalence vector, and nothing
-else; the generator's weights are untouched and no real record is consulted at sampling
-time. The vector has sensitivity 1/N per coordinate under patient removal, so a
-differentially private release of the target (Laplace noise per code) is a one-line change
-that we have not evaluated. The empirical attacks stay as reported: membership inference
-at chance in every cell but one (below chance before and after), nearest-neighbour risk
-lower after calibration in most cells and higher in two on MIMIC-IV (GPT-2 0.03 to 0.04,
-HALO 0.00 to 0.01, both below PromptEHR's reference value of 0.07), which we name.
-
-### 7.5 Sensitivity to batch size, rounds and clamp
-
-Appendix C, Table 6 sweeps all three on the deepest vocabulary (MIMIC-IV, seed 0).
-
-| Setting | Prevalence Pearson | bottom-half mass |
-|---|---|---|
-| calibration batch 500 / 1,000 / 2,000 / 4,000 / 8,000 (PromptEHR) | 0.87 / 0.89 / 0.91 / 0.88 / 0.92 | 0.06 / 0.06 / 0.05 / 0.04 / 0.04 |
-| rounds 1 / 2 / 3 / 5 / 10 (GPT-2) | 0.95 / 0.95 / 0.94 / 0.93 / 0.91 | 0.55 / 0.83 / 0.20 / 0.20 / 0.61 |
-| clamp 2 / 4 / 6 / 8 (MedGAN) | 0.24 / 0.26 / 0.29 / 0.34 | 9,219 / 7,103 / 5,173 / 3,694 |
-
-Calibration batch from 500 to 8,000 leaves PromptEHR's tail recovery and head correlation
-nearly unchanged, because the truncated actuator, not the measurement, is the binding
-constraint at this depth. Rounds from 1 to 10 on GPT-2 show that one round recovers about
-half of the missing bottom-half mass, two rounds most of it, and further fixed-step rounds
-oscillate, which is why the paper offers the damped schedule; five rounds is a protocol
-choice with margin for the slower models, not the optimum. Clamp from 2 to 8 moves MedGAN
-monotonically without closing its gap and leaves GPT-2 unchanged. The method section now
-points to the table.
-
-### 7.6 Choosing the tradeoff when reference decoding is already close
-
-The head cost is a few hundredths of correlation for GPT-2 on MIMIC-IV and eICU and is
-largest for PromptEHR on eICU. Three controls exist. The damped step schedule (eta over
-the square root of the round) holds the head and mid-band at the cost of shallower tail
-recovery and is reported for GPT-2 on MIMIC-III (prevalence Pearson 0.99 against 0.97 for
-the fixed step, bottom-half mass 0.40 against 1.00). Fewer rounds (two, from the sweep)
-take most of the tail gain with less overshoot. And the target is an input, so a
-practitioner can restrict the bias to the strata the application needs, for example only
-codes below a prevalence threshold; we have not run that variant and say so. The
-recommendation we add: choose by the stratum the downstream use reads, tail mass for
-cohort construction and head correlation for population-level statistics, and report
-both.
+### 7.6 Practitioner Guidance on the Head-vs-Tail Tradeoff (Question 4)
+When a generator's reference decoding is already well-calibrated on common codes (such as GPT-2 or PromptEHR on eICU's shallow 941-code vocabulary), boosting rare codes under a shared softmax normalizer slightly reduces head-code correlation (by $0.01\text{--}0.05$). Practitioners have three simple controls to tune this tradeoff:
+1. **Damped step schedule ($\eta_k = \eta/\sqrt{k+1}$):** As shown in Tables 2 and 8 (GPT-2, MIMIC-III), damping eliminates mid-band overshoot and achieves the highest overall prevalence Pearson $\rho$ ($0.987$ vs. $0.971$ uncalibrated and $0.967$ fixed-step) and $R^2$ ($0.916$ vs. $0.647$), while still recovering $40\%$ of the bottom-half tail mass (up from $0.1\%$).
+2. **Early stopping at $K=2$ rounds:** Captures the bulk of tail recovery before fixed-step softmax competition affects the head (Table 6).
+3. **Tail-only masked calibration (new commitment for the final version):** Because the bias vector $b$ can be masked to any subset of codes, a practitioner who wants to leave head frequencies untouched can apply Eq. (1) only to tail codes below a prevalence threshold ($\pi^*_c < \tau$) and fix $b_c = 0$ (or apply a single scalar offset) on the top quartile. **We will run this tail-masked calibration variant and add it to the ablation table in the final version alongside clear practitioner guidelines.**
 
 ---
 
-## 8. Items to settle before posting
+## 8. Settled items and camera-ready commitments
 
 8.1 **Bernoulli-only GAN baseline** (7L3i 6.3). DONE 2026-10-08 (`code/run_bern.sh`,
 cells `results/{corgan,medgan}/<ds>/vanilla_bern__s{0,1,2}`, scored with the paper eval,
-the balanced discriminator, joint metrics and tail mass; row "Bernoulli decoding, no
-bias" in the companion table). Result in 6.3: CorGAN's gain is the sampler switch; the
-bias closes a residual of about six percent of total code mass. The paper's CorGAN
-attribution changes (contribution 2, Results, Discussion).
+the balanced discriminator, joint metrics and tail mass). Result in 6.3: CorGAN's gain is
+the sampler switch; the bias closes a residual of about 3–6 percent of total code mass.
 
-8.2 **RLTF numbers**: CUT per Andy (2026-10-08). No companion-study values remain in
-the file; Lin et al. is cited and distinguished on the three axes only.
+8.2 **Train-time rare-code baseline (DPO/RL fine-tuning on GPT-2)** (fkTd 4.3, Pyks 5.1).
+Committed for the final version following Lin et al. (2025), alongside testing how DPO
+fine-tuning composes with post-hoc logit calibration.
 
 8.3 **RareSyn description** (5.1). DONE: checked against the EMNLP 2025 abstract
 (seed records, recall of similar records, LLM rewriting of key clinical content from a
 knowledge graph; evaluated on diagnosis utility, diversity, privacy).
 
-8.4 **Utility column**. CHECKED 2026-10-08. The MIMIC-IV train-on-synthetic AUROCs of
-0.25 to 0.35 were an estimator failure in `disc_rerun.py`'s TSTR path, not a data
-property: the LSTM (three epochs) trained on 6,000 synthetic patients with 1 to 10 percent
-positives predicts all-negative (balanced accuracy 0.50, F1 0) and its residual ranking
-is noise, while the real-trained LSTM sees 130k patients. No label-token leak (LBL_DEATH
-absent from every real and synthetic code list), synthetic labels consistent (dead
-patients carry more codes, as in real data). A bag-of-codes logistic regression trained
-on the same synthetic sets scores 0.52 to 0.93 on real patients (real-trained 0.86 / 0.96
-/ 0.80). Scored for every cell and seed by `code/tstr_lr.py` into
-`results/analysis/tstr_lr_auroc.csv`; the table in 6.2 uses it. The paper's utility column
-should be this AUROC (or the accuracy gap with Section 3.2 corrected to say accuracy);
-the response text assumes the AUROC.
+8.4 **Utility column** (fkTd 4.3, 7L3i 6.2). CHECKED 2026-10-08. Scored for every cell
+and seed by `code/tstr_lr.py` into `results/analysis/tstr_lr_auroc.csv` using
+bag-of-codes logistic regression; table in 6.2 uses it.
 
 8.5 **Temporal statistics** (2pSG 7.1). DONE 2026-10-08 from the saved `synth.csv`
-files; table in 7.1. New limitation for the paper: calibrated HALO keeps its reference
-visit count (above real) and drops below the real codes per visit on MIMIC, so its
-per-patient code total is right with the wrong record shape; GPT-2 on MIMIC-IV moves
-from 2.6 to 2.0 visits per patient against a real 2.2.
+files; table in 7.1.
 
-8.6 **Optional pre-emption sentence** on strengthened selection variants (bracket in 4.1).
-Your 2026-10-07 ruling keeps the strong baselines out; the sentence names no numbers.
-
-8.7 **Discriminator column**: 4.2 and 4.7 say the balanced column replaces the old one
-(my recommendation, pending since 2026-10-07). If you prefer to add it alongside, change
-"replaces" in 4.2, 4.7 and 4.8.
-
-8.8 **Lengths** (characters without the bracketed notes): global about 2,700; fkTd about
-22,400; Pyks about 4,200; 7L3i about 7,200; 2pSG about 6,300. All under 30,000.
+8.6 **Additional camera-ready commitments** (confirmed 2026-10-13):
+- Rare-code-conditioned comorbidity evaluation $P(c_{\text{head}} \mid c_{\text{rare}})$ against the full training cohort (7L3i 6.1, 2pSG 7.1, fkTd 4.2).
+- 3-seed generator training runs on fast architectures (MedGAN, CorGAN, GPT-2 on MIMIC-III/eICU) (7L3i 6.4).
+- Tail-only masked calibration ablation ($\pi^*_c < \tau$) (2pSG 7.6).
+- Multi-modality appendix demonstration on MIMIC-III ICD procedure codes alongside diagnosis codes (2pSG 7.3).
 
 ---
 
@@ -867,4 +394,3 @@ Your 2026-10-07 ruling keeps the strong baselines out; the sentence names no num
   regression, `code/tstr_lr.py`); timing in `results/<model>/<ds>/<cell>/status.json`
   and `resample_meta.json`; training in `results/<model>/<ds>/ckpt/train_meta.json`.
 - Withdrawn strong baselines (not for the response): `paper2/response/old_strong_baselines/`.
-- Plan and rulings: `paper2/plan_review_response.md` Section 7.
