@@ -386,11 +386,11 @@ files; table in 7.1.
 ## 9. Files
 
 - This file: `paper2/response_ml4h_reviews.md`. Reviews: `paper2/ml4h_reviews.txt`.
-- Earlier fkTd-only drafts: `paper2/response/response_{concise,short,draft}.md`;
+- Earlier fkTd-only drafts were removed 2026-11-22 (tag `pre-cleanup-2026-11-22`);
   companion PDF `paper2/response/response_page_build.pdf` (tradeoff, cost, sweep, phi,
   log-odds figures and the MIMIC-III table); tables `paper2/response/tables/`.
 - Numbers: `paper2/results/analysis/response_<ds>.csv`, `response_<ds>_cells.csv`,
   `joint_<ds>.csv`, `tail_mass_<ds>.csv`, `tstr_lr_auroc.csv` (utility by logistic
   regression, `code/tstr_lr.py`); timing in `results/<model>/<ds>/<cell>/status.json`
   and `resample_meta.json`; training in `results/<model>/<ds>/ckpt/train_meta.json`.
-- Withdrawn strong baselines (not for the response): `paper2/response/old_strong_baselines/`.
+- Withdrawn strong baselines (not for the response): `paper2/archive/old_strong_baselines/`.

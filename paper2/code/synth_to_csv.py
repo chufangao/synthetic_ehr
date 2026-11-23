@@ -1,4 +1,4 @@
-"""Convert generator output dicts to the real-CSV schema under paper2_old/results/.
+"""Convert generator output dicts to the real-CSV schema under paper2/results/.
 
 All five PyHealth generators' `generate()` return
 `[{"patient_id": str, "visits": [[code, ...], ...]}, ...]`. This module emits

@@ -1,4 +1,4 @@
-"""Auto-generate the supplementary LaTeX tables from paper2_old/results/.
+"""Auto-generate the supplementary LaTeX tables from paper2/results/.
 
 Writes latex/tables/:
 

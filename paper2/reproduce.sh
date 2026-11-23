@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end regeneration of every ML4H result from data/ to the paper's
-# tables and figures, touching only paper2_old/ + data/ (read-only) + the
+# tables and figures, touching only paper2/ + data/ (read-only) + the
 # PyHealth editable install.
 #
 #   conda activate longehr
-#   bash paper2_old/reproduce.sh            # full benchmark (hundreds of GPU-h)
-#   bash paper2_old/reproduce.sh --smoke    # tiny end-to-end wiring check
+#   bash paper2/reproduce.sh            # full benchmark (hundreds of GPU-h)
+#   bash paper2/reproduce.sh --smoke    # tiny end-to-end wiring check
 set -eu
 cd "$(dirname "$0")/code"
 

@@ -2,7 +2,7 @@
 
 Reimplements the small loader/split pieces of src/run_benchmark.py
 (`load_dataset`, `ehr_patient_split`, `_parse_multicat`, the split constants)
-so nothing under paper2_old/ imports from src/ at runtime, and adds the
+so nothing under paper2/ imports from src/ at runtime, and adds the
 PyHealth-side conversion:
 
   * `build_nested_samples`   -- per-visit code lists for HALO / GPT-2 / PromptEHR

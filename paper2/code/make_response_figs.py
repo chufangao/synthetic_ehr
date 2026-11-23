@@ -1,6 +1,6 @@
 """Figures for the ML4H review response (2026-10). Reads the joined per-cell
 tables written by response_summary.py and the phi/logOR matrices saved by
-joint_metrics.py; writes PDFs into paper2_old/response/figs/. Panels whose data
+joint_metrics.py; writes PDFs into paper2/response/figs/. Panels whose data
 are not on disk yet are skipped, so the script can be re-run as cells land.
 
   fig_tradeoff_<ds>.pdf  marginal fidelity (held-out prevalence Jaccard, x) against

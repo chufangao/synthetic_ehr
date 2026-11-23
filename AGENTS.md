@@ -1,32 +1,26 @@
 # Agent conventions
 
-All commands in this project must run inside the `longehr` conda environment.
-
-## Running tests
-
-```bash
-conda run -n longehr pytest tests/
-```
-
-Single file:
-
-```bash
-conda run -n seq longehr tests/test_tvae.py -v
-```
-
-Interactive shell:
-
-```bash
-conda activate longehr
-pytest tests/
-```
-
-Tests are smoke tests at small `n_iter`. The `device_arg` fixture auto-detects CUDA and falls back to CPU.
+All commands in this project run inside the `longehr` conda environment
+(`conda run -n longehr ...`). There is no `seq` environment.
 
 ## Layout
 
-All library modules live in `src/` (encoders, `run_*.py` model scripts, `eval.py`, `run_benchmark.py`). Tests in `tests/` import them as `from run_X import run` — `tests/conftest.py` puts `src/` on `sys.path`.
+- `paper1/`: step-budget paper ("How Many Decoding Steps Do Diagnosis Codes Need?").
+  Model and sampler in `paper1/code/`, analyses in `paper1/scripts/` and `paper1/tools/`,
+  LaTeX in `paper1/latex/`.
+- `paper2/`: prevalence-calibration paper. Benchmark and analysis in `paper2/code/`,
+  LaTeX in `paper2/latex/`, outputs in `paper2/results/`, withdrawn material in
+  `paper2/archive/`.
+- `src/`: shared loaders and metrics the paper1 scripts still import
+  (`run_benchmark.py`, `eval.py`, `run_halo.py`, `run_seqsyntab.py`). `tests/` covers them.
+- `data/`, `results/`: gitignored inputs and outputs.
 
-## Running the training scripts
+Library code is moving to two branches of the PyHealth fork (`prevalence-control`,
+`anyorder-step-budget`); see `plan_pyhealth_contributions.md`.
 
-Each `src/run_*.py` exposes a `run(df, num_cols, cat_cols, ...)` entry point. Import and call it from inside the `seq` env — do not invoke `python src/run_X.py` directly; these files have no `__main__` guard.
+## Tests
+
+```bash
+conda run -n longehr pytest tests/
+conda run -n longehr pytest paper1/code/tests/
+```

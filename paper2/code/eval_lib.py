@@ -1,4 +1,4 @@
-"""VENDORED from src/eval.py (frozen 2026-08-23) for the ML4H paper2_old benchmark.
+"""VENDORED from src/eval.py (frozen 2026-08-23) for the ML4H paper2 benchmark.
 Do not import src/ from here; loader/split helpers come from the local data_to_pyhealth.
 
 Compare original vs. synthetic data for every successful run under results/.

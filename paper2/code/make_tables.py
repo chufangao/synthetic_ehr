@@ -1,4 +1,4 @@
-"""Auto-generate the paper's LaTeX tables from paper2_old/results/ (no hand-typed numbers).
+"""Auto-generate the paper's LaTeX tables from paper2/results/ (no hand-typed numbers).
 
 Reads results/eval/<model>/<dataset>/<variant>__s<seed>/metrics*.json and
 results/analysis/tail_mass_<dataset>.csv, writes results/tables/:

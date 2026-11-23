@@ -6,7 +6,7 @@
 Stages
 ------
 train      one training run per (model, dataset); checkpoint at
-           paper2_old/results/<model>/<dataset>/ckpt/ckpt.pt
+           paper2/results/<model>/<dataset>/ckpt/ckpt.pt
 calibrate  per sampling seed: RM logit-bias loop off the fixed checkpoint;
            bias + trace at .../calib__s<seed>/{bias.json,calib_trace.json}
 generate   per (variant, seed): synth.csv in the real-CSV schema at
@@ -18,7 +18,7 @@ eval       vendored eval_lib (LSTM discriminator, NNAAR, MIA, TSTR, prevalence
 all        train -> calibrate -> generate -> eval
 
 --smoke runs a tiny end-to-end wiring check (subsampled patients, tiny nets,
-results under paper2_old/results_smoke/).
+results under paper2/results_smoke/).
 """
 from __future__ import annotations
 
@@ -419,7 +419,7 @@ def parse_args(argv=None):
     p.add_argument("--device", default="cuda")
     p.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     p.add_argument("--results-dir", type=Path, default=None,
-                   help="default: paper2_old/results (or results_smoke with --smoke)")
+                   help="default: paper2/results (or results_smoke with --smoke)")
     p.add_argument("--n-gen", type=int, default=None)
     p.add_argument("--n-cal", type=int, default=None)
     p.add_argument("--rounds", type=int, default=None)

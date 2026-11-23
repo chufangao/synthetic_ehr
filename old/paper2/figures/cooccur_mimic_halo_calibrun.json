@@ -1,6 +1,0 @@
-{
-  "dataset": "mimic",
-  "top_k": 200,
-  "real_phi_mean_abs": 0.026220154017210007,
-  "rows": {}
-}

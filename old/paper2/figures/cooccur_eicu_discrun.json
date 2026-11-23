@@ -1,6 +1,0 @@
-{
-  "dataset": "eicu",
-  "top_k": 200,
-  "real_phi_mean_abs": 0.024888232350349426,
-  "rows": {}
-}

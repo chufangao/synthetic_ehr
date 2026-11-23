@@ -1,4 +1,4 @@
-"""Auto-generate the paper's figures from paper2_old/results/ (no hand-drawn data).
+"""Auto-generate the paper's figures from paper2/results/ (no hand-drawn data).
 
 Writes latex/figures/:
 
