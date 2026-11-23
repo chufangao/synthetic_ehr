@@ -225,3 +225,28 @@ Decision 4 (RLTF stays out of paper2).
   history. `tests/test_seed_protocol.py::test_small_n_has_no_power_and_says_so` fails on it.
 - Untracked deletions (`results/`, `data/`, `ehr_calibration/`): not touched, waiting on
   Decision 3.
+
+2026-11-22, second pass (PR A port):
+
+- `paper1/tools/aggregate_seeds.py` and its four tests removed on Andy's instruction
+  (`update_paper_tables.py` still reads an existing `seed_summary.csv`, but nothing
+  regenerates it now).
+- PR A is written and committed locally on `prevalence-control` (2 commits on upstream
+  `4b888c3e`), not pushed:
+  `pyhealth/models/generators/prevalence/{base,logit_bias,selection}.py` (seven methods;
+  `CodeThinning` lives in `selection.py`), `pyhealth/metrics/generative/fidelity.py`,
+  `evaluate_synthetic_ehr(metrics="fidelity")` (not folded into `"all"`, to leave existing
+  behaviour unchanged), two docs pages, `examples/prevalence_control_mimic3_gpt2.py`,
+  `tests/core/test_prevalence_control.py` (26) and `test_generative_fidelity.py` (6).
+  94 tests pass with the upstream generator and metric tests.
+- Port checked against `paper2/code` on identical inputs (toy generator, 300 codes, same
+  random stream): calibrator bias agrees to 2e-6 in all three sub-floor modes and two step
+  schedules, CGM to 4e-7, static bias and importance weights exactly.
+  One deliberate difference: with sub-floor handling on, measurable codes are floored at
+  1/(2 n_cal) even when no code sits below the floor (the paper code skipped the floor in
+  that case and jumped unseen codes to the clamp). Paper datasets always have a band.
+- The example runs end to end on the bundled MIMIC-III demo (about 100 patients); its
+  numbers there mean nothing.
+- Not done yet: reproducing one stored paper2 cell (real MIMIC-III, saved checkpoint)
+  through the new API; the `prevalence-control-paper` branch with the benchmark driver;
+  push and PR.
