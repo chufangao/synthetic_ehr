@@ -250,3 +250,22 @@ Decision 4 (RLTF stays out of paper2).
 - Not done yet: reproducing one stored paper2 cell (real MIMIC-III, saved checkpoint)
   through the new API; the `prevalence-control-paper` branch with the benchmark driver;
   push and PR.
+
+2026-11-26:
+
+- `prevalence-control` pushed to `chufangao/PyHealth` (no pull request opened). The twelve
+  old fork branches were deleted from GitHub after a backup to
+  `~/github/PyHealth-old-branches-2026-11-26.bundle`.
+- PR B written and committed locally on `anyorder-step-budget` (1 commit on upstream
+  `4b888c3e`, not pushed), code sets only:
+  `pyhealth/models/generators/anyorder.py` (`AnyOrderEHR`, `generate(num_samples, steps=K)`),
+  `pyhealth/metrics/generative/step_budget.py` (`visit_cooccurrence_score`,
+  `read_step_budget`), docs page, `examples/anyorder_step_budget_mimic3.py`,
+  `tests/core/test_anyorder.py` (22 tests). It is self-contained and does not depend on PR A.
+- Differences from `paper1/code`: no numeric or categorical visit fields, no Bernoulli
+  one-step head, no adaptive or confidence schedules, no block likelihood; plain AdamW
+  (no one-cycle schedule, no mixed precision); every visit holds at least one code.
+- Checks: on a synthetic corpus with planted within-visit dependence, one step scores 0.03
+  and full decoding 0.995 against a real-versus-real ceiling of 0.998. Real MIMIC-III check
+  (paper1's prepared data and split, paper-size model) writes to
+  `results/pyhealth_anyorder_check/`.
