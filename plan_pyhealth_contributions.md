@@ -269,3 +269,10 @@ Decision 4 (RLTF stays out of paper2).
   and full decoding 0.995 against a real-versus-real ceiling of 0.998. Real MIMIC-III check
   (paper1's prepared data and split, paper-size model) writes to
   `results/pyhealth_anyorder_check/`.
+- Real MIMIC-III check done (`results/pyhealth_anyorder_check/summary.json`, 8 min training,
+  three generation seeds, one training seed, scored against the training split on the 200
+  commonest codes): co-occurrence 0.451 / 0.865 / 0.931 / 0.944 / 0.947 at 1 / 2 / 4 / 8 /
+  full steps; recovered share 0.83 at two steps and 0.97 at four; budget 3.65 steps
+  (paper: 0.546 / 0.900 at four / 0.918 full, shares 0.80 and 0.95, budget 3.91).
+  Prevalence Pearson is 0.991 at one step and 0.995 at full. Generation of 35,653 patients
+  takes 10 s at one step, 19 s at four, 88 s at full.
