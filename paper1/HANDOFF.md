@@ -8,7 +8,9 @@ a visit is a set of diagnosis codes. Paths are relative to the repository root.
 The library code lives in `github.com/chufangao/PyHealth` on branch
 [`anyorder-step-budget`](https://github.com/chufangao/PyHealth/tree/anyorder-step-budget), on top of upstream
 `sunlabuiuc/PyHealth` master so it can be merged by pull request. No pull request is open
-yet. The older paper-era scripts remain in this repository (`paper1/code`, `paper1/scripts`, `paper1/tools`).
+yet. The older paper-era scripts (`paper1/code`, `paper1/scripts`, `paper1/tools`), which
+produced the submitted results, were removed from this repository on 2026-11-28 and can be
+read at commit `7e04294`.
 
 | | |
 |---|---|
@@ -120,12 +122,4 @@ one-shot and `K = m` is fully autoregressive. The model has 11.7M parameters.
 - Asks whether the findings apply to claims data, ICD-10, and procedure or medication
   codes.
 
-## Complaints shared with the other paper's reviews
-
-- Every hospital corpus is critical care, and two of three share an institution.
-- Claims in the abstract are broader than the evidence.
-- Downstream utility is one mortality task.
-- Code types other than diagnoses are untested.
-
-The author response is in `paper1/response_ml4h_reviews.md`. The companion paper is
-described in `paper2/HANDOFF.md`.
+The author response is in `paper1/response_ml4h_reviews.md`.

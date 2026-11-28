@@ -1,14 +1,13 @@
 # synthetic_ehr
 
-Research code and manuscripts for two papers on synthetic diagnosis-code records.
+Two papers on synthetic diagnosis-code records. The code lives in the PyHealth fork; this
+repository holds the manuscripts, the ML4H 2026 reviews and responses, and one handoff note
+per paper.
 
-| Paper | Directory | PyHealth branch (`chufangao/PyHealth`) |
+| Paper | Handoff | Code |
 |---|---|---|
-| How Many Decoding Steps Do Diagnosis Codes Need? | `paper1/` | `anyorder-step-budget` |
-| Training-free prevalence calibration for EHR generators | `paper2/` | `prevalence-control` |
+| How Many Decoding Steps Do Diagnosis Codes Need? | [paper1/HANDOFF.md](paper1/HANDOFF.md) | [`anyorder-step-budget`](https://github.com/chufangao/PyHealth/tree/anyorder-step-budget) |
+| Training-Free Rare-Code Calibration for Synthetic EHR Generators | [paper2/HANDOFF.md](paper2/HANDOFF.md) | [`prevalence-control`](https://github.com/chufangao/PyHealth/tree/prevalence-control) |
 
-Reproduce paper2: `conda activate longehr && bash paper2/reproduce.sh` (`--smoke` for a
-wiring check). paper1 entry point: `paper1/code/run_anyorder.py`.
-
-`plan_pyhealth_contributions.md` describes the move of the library code into PyHealth.
-`data/` and `results/` are local only.
+The scripts that produced the submitted results were removed on 2026-11-28 and can be read
+at commit `7e04294`.

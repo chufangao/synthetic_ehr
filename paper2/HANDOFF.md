@@ -8,7 +8,9 @@ a visit is a set of diagnosis codes. Paths are relative to the repository root.
 The library code lives in `github.com/chufangao/PyHealth` on branch
 [`prevalence-control`](https://github.com/chufangao/PyHealth/tree/prevalence-control), on top of upstream
 `sunlabuiuc/PyHealth` master so it can be merged by pull request. No pull request is open
-yet. The older paper-era scripts remain in this repository (`paper2/code`).
+yet. The older paper-era scripts (`paper2/code`), which
+produced the submitted results, were removed from this repository on 2026-11-28 and can be
+read at commit `7e04294`.
 
 | | |
 |---|---|
@@ -90,12 +92,4 @@ mass while leaving joint realism, privacy and downstream utility intact or impro
   temporal fidelity after calibration; transfer to other code types; how to trade tail mass
   against head correlation.
 
-## Complaints shared with the other paper's reviews
-
-- Every hospital corpus is critical care, and two of three share an institution.
-- Claims in the abstract are broader than the evidence.
-- Downstream utility is one mortality task.
-- Code types other than diagnoses are untested.
-
-The author response is in `paper2/response_ml4h_reviews.md`. The companion paper is
-described in `paper1/HANDOFF.md`.
+The author response is in `paper2/response_ml4h_reviews.md`.
